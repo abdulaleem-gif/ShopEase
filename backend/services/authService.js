@@ -1,5 +1,9 @@
 
 const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const dummyHash = bcrypt.hashSync(
+    'NotAnActualAccountPassword', 12
+);
 const userRepository = require('../repositories/userRepository');
 
 function createError(message, status) {
@@ -44,6 +48,7 @@ async function register(input) {
     }
 
     const password_hash = await bcrypt.hash(password, 12);
+    
 
     try {
         return await userRepository.createUser({
@@ -61,4 +66,72 @@ async function register(input) {
     }
 }
 
-module.exports = { register };
+async function login(input) {
+
+    const email =
+        typeof input?.email === 'string'
+            ? input.email.trim().toLowerCase()
+            : '';
+
+    const password = input?.password;
+
+    // Validate login data
+    if (
+        email.length > 254 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+        typeof password !== 'string' ||
+        !password ||
+        Buffer.byteLength(password, 'utf8') > 72
+    ) {
+        throw createError('Invalid login data', 400);
+    }
+
+    // Find the user
+    const user = await userRepository.findByEmail(email);
+
+    // Verify the password
+    const isPasswordValid = await bcrypt.compare(
+        password,
+        user?.password_hash || dummyHash
+    );
+
+    if (!user || !isPasswordValid) {
+        throw createError('Invalid email or password', 401);
+    }
+
+    // Read JWT secret
+    const secret = process.env.JWT_SECRET;
+
+    if (!secret || !/^[0-9a-f]{64}$/i.test(secret)) {
+        throw new Error('JWT_SECRET is not configured correctly');
+    }
+
+    // Generate JWT token
+    const token = jwt.sign(
+        {
+            role: user.role
+        },
+        secret,
+        {
+            algorithm: 'HS256',
+            subject: String(user.user_id),
+            issuer: 'shopease',
+            audience: 'shopease-api',
+            expiresIn: '1h'
+        }
+    );
+
+    // Return token and safe user data
+    return {
+        token,
+        user: {
+            user_id: user.user_id,
+            full_name: user.full_name,
+            email: user.email,
+            role: user.role
+        }
+    };
+}
+
+
+module.exports = { register, login };
