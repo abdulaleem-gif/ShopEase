@@ -12,5 +12,17 @@ async function createUser(data) {
         }
     });
 }
+async function findByEmail(email) {
+    return prisma.users.findUnique({
+        where: { email },
+        select: {
+            user_id: true,
+            full_name: true,
+            email: true,
+            password_hash: true,
+            role: true
+        }
+    });
+}
 
-module.exports = { createUser };
+module.exports = { createUser , findByEmail };

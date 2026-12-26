@@ -19,4 +19,24 @@ async function register(req, res, next) {
     }
 }
 
-module.exports = { register };
+async function login(req, res, next) {
+    try {
+        const result = await authService.login(req.body);
+
+        return res.status(200).json({
+            message: 'Login successful',
+            ...result
+        });
+
+    } catch (error) {
+        if (error.status === 400 || error.status === 401) {
+            return res.status(error.status).json({
+                error: error.message
+            });
+        }
+
+        next(error);
+    }
+}
+
+module.exports = { register, login };

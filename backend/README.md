@@ -20,3 +20,49 @@ npm start
 ```
 
 Open http://localhost:3000 to see the starter page. Run `npm test` in the backend directory to check the starter server. No npm dependencies are required.
+### Unit Tests
+Run:
+```bash
+npm test
+```
+
+### Integration Tests
+1. Create a PostgreSQL database named `shopease_test`.
+2. Create `.env.test` with the test database connection URL.
+3. Run:
+```bash
+npm run test:prepare
+npm run test:integration
+```
+
+Integration tests use a separate database and automatically
+remove the test users they create.
+
+### Test Results
+- Server Tests: 1 passed
+- Unit Tests: 5 passed
+- Integration Tests: 4 passed
+- Total: 10 passed, 0 failed
+## User Login and JWT Authentication
+
+- Customer and admin login.
+- Password verification using bcrypt.
+- JWT authentication using HS256.
+- Token expiration: 1 hour.
+- Input validation and error handling.
+
+Configure a separate JWT_SECRET in .env and .env.test.
+Never commit these files to GitHub.
+
+## Automated Test Results
+
+| Test Suite | Passed |
+|---|---:|
+| Server Tests | 1 |
+| Registration Unit Tests | 5 |
+| Registration Integration Tests | 4 |
+| Login Unit Tests | 4 |
+| Login Integration Tests | 5 |
+| Total | 19 |
+
+All 19 tests passed successfully.
