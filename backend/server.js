@@ -1,46 +1,76 @@
+
+const authRoutes = require('./routes/authRoutes');
+const express = require('express');
 const http = require('node:http');
-const fs = require('node:fs/promises');
 const path = require('node:path');
 const healthController = require('./controllers/healthController');
 
-const frontend = path.join(__dirname, '..', 'frontend');
-const pages = {
-  '/': ['index.html', 'text/html; charset=utf-8'],
-  '/index.html': ['index.html', 'text/html; charset=utf-8'],
-  '/styles.css': ['styles.css', 'text/css; charset=utf-8']
-};
-
-function sendJson(res, status, data) {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
-  res.end(JSON.stringify(data));
-}
 
 function createServer() {
-  return http.createServer(async (req, res) => {
-    const pathname = (req.url || '/').split('?')[0];
-    if (req.method !== 'GET') {
-      res.setHeader('Allow', 'GET');
-      return sendJson(res, 405, { error: 'Method not allowed' });
-    }
-    if (pathname === '/api/health') return healthController(req, res);
-    if (!Object.hasOwn(pages, pathname)) {
-      return sendJson(res, 404, { error: 'Not found' });
-    }
-    try {
-      const [filename, contentType] = pages[pathname];
-      const data = await fs.readFile(path.join(frontend, filename));
-      res.writeHead(200, { 'Content-Type': contentType });
-      res.end(data);
-    } catch {
-      sendJson(res, 500, { error: 'Unable to load page' });
-    }
-  });
+    const app = express();
+
+    app.disable('x-powered-by');
+    app.use(express.json());
+
+    const frontend = path.join(__dirname, '..', 'frontend');
+
+    // Health Check
+    app.get('/api/health', healthController);
+    app.use('/api/auth', authRoutes);
+
+    // Front-End
+    app.get(['/', '/index.html'], (req, res) => {
+        res.sendFile(path.join(frontend, 'index.html'));
+    });
+
+    app.get('/styles.css', (req, res) => {
+        res.sendFile(path.join(frontend, 'styles.css'));
+    });
+
+    // Method Not Allowed
+    app.all(
+        ['/', '/index.html', '/styles.css', '/api/health'],
+        (req, res) => {
+            res.set('Allow', 'GET, HEAD');
+            res.status(405).json({
+                error: 'Method not allowed'
+            });
+        }
+    );
+
+    // Not Found
+    app.use((req, res) => {
+        res.status(404).json({
+            error: 'Not found'
+        });
+    });
+
+    // Error Handling
+    app.use((err, req, res, next) => {
+        if (res.headersSent) {
+            return next(err);
+        }
+
+        console.error(err);
+
+        const status = err.status || 500;
+
+        res.status(status).json({
+            error: status >= 500
+                ? 'Internal server error'
+                : 'Request error'
+        });
+    });
+
+    return http.createServer(app);
 }
 
 if (require.main === module) {
-  const port = Number(process.env.PORT || 3000);
-  createServer().listen(port, '127.0.0.1', () => {
-    console.log('ShopEase starter: http://localhost:' + port);
-  });
+    const port = Number(process.env.PORT || 3000);
+
+    createServer().listen(port, '127.0.0.1', () => {
+        console.log(`ShopEase running on http://localhost:${port}`);
+    });
 }
+
 module.exports = { createServer };
