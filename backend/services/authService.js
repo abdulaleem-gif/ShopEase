@@ -1,0 +1,64 @@
+
+const bcrypt = require('bcryptjs');
+const userRepository = require('../repositories/userRepository');
+
+function createError(message, status) {
+    const error = new Error(message);
+    error.status = status;
+    return error;
+}
+
+async function register(input) {
+    const full_name =
+        typeof input?.full_name === 'string'
+            ? input.full_name.trim()
+            : '';
+
+    const email =
+        typeof input?.email === 'string'
+            ? input.email.trim().toLowerCase()
+            : '';
+
+    const password = input?.password;
+
+    if (!full_name || full_name.length > 150) {
+        throw createError('Invalid full name', 400);
+    }
+
+    if (
+        email.length > 254 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    ) {
+        throw createError('Invalid email address', 400);
+    }
+
+    if (
+        typeof password !== 'string' ||
+        [...password].length < 15 ||
+        Buffer.byteLength(password, 'utf8') > 72
+    ) {
+        throw createError(
+            'Password must have at least 15 characters and at most 72 bytes',
+            400
+        );
+    }
+
+    const password_hash = await bcrypt.hash(password, 12);
+
+    try {
+        return await userRepository.createUser({
+            full_name,
+            email,
+            password_hash,
+            role: 'customer'
+        });
+    } catch (error) {
+        if (error.code === 'P2002') {
+            throw createError('Email already registered', 409);
+        }
+
+        throw error;
+    }
+}
+
+module.exports = { register };
