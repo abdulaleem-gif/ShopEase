@@ -1,0 +1,332 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Product Details | ShopEase</title>
+
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+    <header class="site-header">
+
+        <a class="brand" href="index.html">ShopEase</a>
+
+        <nav aria-label="Main navigation">
+
+            <a href="index.html">Home</a>
+            <a href="products.html">Products</a>
+
+            <a href="login.html" id="login-link">
+                Login
+            </a>
+
+            <a href="register.html" id="register-link">
+                Register
+            </a>
+
+            <span id="user-name" hidden></span>
+
+            <a href="#" id="logout-link" hidden>
+                Logout
+            </a>
+
+            <a href="cart.html">Cart</a>
+            <a href="orders.html">My Orders</a>
+
+        </nav>
+
+    </header>
+
+    <main class="catalog-container">
+
+        <a href="products.html" class="back-link">
+            &larr; Back to Products
+        </a>
+
+        <!-- Loading State -->
+
+        <div id="loading-state"
+             class="catalog-state"
+             role="status">
+
+            Loading product details...
+
+        </div>
+
+        <!-- Error State -->
+
+        <div id="error-state"
+             class="catalog-state"
+             role="alert"
+             hidden>
+
+            <p id="error-message">
+                Unable to load product details.
+            </p>
+
+            <button id="retry-button" type="button">
+                Try Again
+            </button>
+
+        </div>
+
+        <!-- Product Details -->
+
+        <section id="product-details"
+                 class="product-details-container"
+                 hidden>
+
+            <div class="details-image-container">
+
+                <img id="product-image"
+                     class="details-image"
+                     alt=""
+                     hidden>
+
+                <div id="image-placeholder"
+                     class="product-image-placeholder">
+
+                    No Image Available
+
+                </div>
+
+            </div>
+
+            <div class="details-info">
+
+                <h1 id="product-name"></h1>
+
+                <p id="product-category"></p>
+
+                <p id="product-price"
+                   class="product-price"></p>
+
+                <p id="product-description"></p>
+
+                <p id="product-stock"></p>
+
+                <!-- Add To Cart -->
+
+                <form id="add-to-cart-form">
+
+                    <label for="quantity">
+                        Quantity
+                    </label>
+
+                    <input type="number"
+                           id="quantity"
+                           value="1"
+                           min="1"
+                           step="1"
+                           required>
+
+                    <button type="submit"
+                            id="add-to-cart-button"
+                            class="product-button"
+                            disabled>
+
+                        Add to Cart
+
+                    </button>
+
+                </form>
+
+                <p id="cart-message"
+                   role="status"
+                   aria-live="polite"></p>
+
+            </div>
+
+        </section>
+
+        <!-- ==========================
+             CUSTOMER REVIEWS
+        =========================== -->
+
+        <section id="reviews-section"
+                 class="reviews-section"
+                 hidden>
+
+            <h2>Customer Reviews</h2>
+
+            <!-- Rating Summary -->
+
+            <div class="reviews-summary">
+
+                <span id="average-rating">—</span>
+
+                <span id="average-stars"
+                      class="review-stars"
+                      aria-hidden="true"></span>
+
+                <span id="reviews-count"></span>
+
+            </div>
+
+            <!-- Reviews Status -->
+
+            <p id="reviews-status"
+               role="status"
+               aria-live="polite">
+
+                Loading reviews...
+
+            </p>
+
+            <button id="retry-reviews"
+                    type="button"
+                    hidden>
+
+                Try Again
+
+            </button>
+
+            <!-- Reviews List -->
+
+            <div id="reviews-list"></div>
+
+            <!-- Login Required -->
+
+            <div id="review-login-state" hidden>
+
+                <p>Please login to write a review.</p>
+
+                <a href="login.html"
+                   class="product-button">
+
+                    Login
+
+                </a>
+
+            </div>
+
+            <!-- Write Review -->
+
+            <div id="write-review" hidden>
+
+                <h2>Write a Review</h2>
+
+                <form id="review-form">
+
+                    <!-- Rating -->
+
+                    <fieldset class="rating-fieldset">
+
+                        <legend>Your Rating</legend>
+
+                        <div class="star-rating">
+
+                            <label>
+
+                                <input type="radio"
+                                       name="rating"
+                                       value="1"
+                                       required>
+
+                                1 ★
+
+                            </label>
+
+                            <label>
+
+                                <input type="radio"
+                                       name="rating"
+                                       value="2">
+
+                                2 ★
+
+                            </label>
+
+                            <label>
+
+                                <input type="radio"
+                                       name="rating"
+                                       value="3">
+
+                                3 ★
+
+                            </label>
+
+                            <label>
+
+                                <input type="radio"
+                                       name="rating"
+                                       value="4">
+
+                                4 ★
+
+                            </label>
+
+                            <label>
+
+                                <input type="radio"
+                                       name="rating"
+                                       value="5">
+
+                                5 ★
+
+                            </label>
+
+                        </div>
+
+                    </fieldset>
+
+                    <!-- Review Comment -->
+
+                    <div class="review-field">
+
+                        <label for="review-comment">
+                            Your Comment
+                        </label>
+
+                        <textarea
+                            id="review-comment"
+                            name="comment"
+                            rows="5"
+                            maxlength="1000"
+                            placeholder="Write your experience with this product..."
+                            required></textarea>
+
+                    </div>
+
+                    <!-- Submit Review -->
+
+                    <button type="submit"
+                            id="submit-review"
+                            class="product-button"
+                            disabled>
+
+                        Submit Review
+
+                    </button>
+
+                    <p id="review-message"
+                       role="status"
+                       aria-live="polite"></p>
+
+                </form>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer>
+
+        ShopEase &middot; Software Engineering Lab
+
+    </footer>
+
+    <script src="product-details.js" defer></script>
+    <script src="reviews.js" defer></script>
+
+</body>
+</html>

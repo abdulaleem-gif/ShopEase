@@ -1,0 +1,269 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Products | ShopEase</title>
+
+    <link rel="stylesheet" href="styles.css">
+
+</head>
+
+<body>
+
+    <!-- Navigation -->
+
+    <header class="site-header">
+
+        <a class="brand" href="index.html">
+            ShopEase
+        </a>
+
+        <nav aria-label="Main navigation">
+
+            <a href="index.html">Home</a>
+
+            <a href="products.html" aria-current="page">
+                Products
+            </a>
+
+            <a href="login.html" id="login-link">
+                Login
+            </a>
+
+            <a href="register.html" id="register-link">
+                Register
+            </a>
+
+            <span id="user-name" hidden></span>
+
+            <a href="#" id="logout-link" hidden>
+                Logout
+            </a>
+
+            <a href="cart.html">Cart</a>
+
+            <a href="orders.html" id="orders-link" hidden>
+                My Orders
+            </a>
+
+        </nav>
+
+    </header>
+
+    <!-- Product Catalog -->
+
+    <main class="catalog-container">
+
+        <section class="catalog-heading">
+
+            <h1>Our Products</h1>
+
+            <p>
+                Discover and explore our latest products.
+            </p>
+
+        </section>
+
+        <!-- Search and Sorting -->
+
+        <section class="catalog-toolbar"
+                 aria-label="Product search">
+
+            <div class="search-group">
+
+                <label for="search-input">
+                    Search Products
+                </label>
+
+                <input
+                    type="search"
+                    id="search-input"
+                    placeholder="Search by product name..."
+                    autocomplete="off"
+                >
+
+            </div>
+
+            <div class="sort-group">
+
+                <label for="sort-select">
+                    Sort By
+                </label>
+
+                <select id="sort-select">
+
+                    <option value="default">
+                        Default
+                    </option>
+
+                    <option value="price-low">
+                        Price: Low to High
+                    </option>
+
+                    <option value="price-high">
+                        Price: High to Low
+                    </option>
+
+                    <option value="name">
+                        Name: A to Z
+                    </option>
+
+                </select>
+
+            </div>
+
+        </section>
+
+        <!-- Product Count -->
+
+        <p id="product-count"
+           aria-live="polite"></p>
+
+        <!-- Loading State -->
+
+        <div id="loading-state"
+             class="catalog-state"
+             role="status">
+
+            Loading products...
+
+        </div>
+
+        <!-- Error State -->
+
+        <div id="error-state"
+             class="catalog-state"
+             role="alert"
+             hidden>
+
+            <p>
+                Unable to load products.
+                Please try again.
+            </p>
+
+            <button id="retry-button" type="button">
+                Try Again
+            </button>
+
+        </div>
+
+        <!-- Empty State -->
+
+        <div id="empty-state"
+             class="catalog-state"
+             role="status"
+             hidden>
+
+            <h2>No products found</h2>
+
+            <p>
+                Try searching for a different product.
+            </p>
+
+        </div>
+
+        <!-- Product Cards -->
+
+        <section
+            id="products-grid"
+            class="products-grid"
+            aria-label="Product results"
+        ></section>
+
+    </main>
+
+    <!-- Footer -->
+
+    <footer>
+
+        ShopEase &middot; Software Engineering Lab
+
+    </footer>
+
+    <!-- Product JavaScript -->
+
+    <script src="products.js" defer></script>
+
+    <!-- Orders Navigation -->
+
+    <script>
+
+        (() => {
+
+            const ordersLink =
+                document.getElementById('orders-link');
+
+            function updateOrdersLink() {
+
+                let loggedIn = false;
+
+                try {
+
+                    const token =
+                        localStorage.getItem('token');
+
+                    const user = JSON.parse(
+                        localStorage.getItem('user')
+                    );
+
+                    if (token && user && user.full_name) {
+
+                        const parts = token.split('.');
+
+                        if (parts.length === 3) {
+
+                            const base64 = parts[1]
+                                .replace(/-/g, '+')
+                                .replace(/_/g, '/');
+
+                            const payload = JSON.parse(
+                                atob(base64)
+                            );
+
+                            loggedIn =
+                                typeof payload.exp === 'number'
+                                && payload.exp * 1000 > Date.now();
+
+                        }
+
+                    }
+
+                } catch {
+
+                    loggedIn = false;
+
+                }
+
+                ordersLink.hidden = !loggedIn;
+
+                ordersLink.style.display =
+                    loggedIn ? '' : 'none';
+
+            }
+
+            updateOrdersLink();
+
+            setInterval(updateOrdersLink, 1000);
+
+            window.addEventListener(
+                'storage',
+                updateOrdersLink
+            );
+
+            window.addEventListener(
+                'pageshow',
+                updateOrdersLink
+            );
+
+        })();
+
+    </script>
+
+</body>
+</html>

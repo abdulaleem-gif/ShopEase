@@ -1,0 +1,154 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+    <title>ShopEase | Login</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <header class="site-header">
+        <a class="brand" href="index.html">ShopEase</a>
+
+        <nav aria-label="Main navigation">
+            <a href="index.html">Home</a>
+            <a href="register.html">Register</a>
+        </nav>
+    </header>
+
+    <main>
+        <section class="auth-card">
+
+            <h1>Welcome Back</h1>
+            <p>Login to your ShopEase account.</p>
+
+            <form id="login-form">
+
+                <label for="email">Email Address</label>
+
+                <input type="email"
+                       id="email"
+                       name="email"
+                       autocomplete="email"
+                       placeholder="Enter your email"
+                       required>
+
+                <label for="password">Password</label>
+
+                <input type="password"
+                       id="password"
+                       name="password"
+                       autocomplete="current-password"
+                       placeholder="Enter your password"
+                       required>
+
+                <button type="submit" class="btn">
+                    Login
+                </button>
+
+                <p id="form-message" role="status"></p>
+
+            </form>
+
+            <p class="auth-link">
+                Don't have an account?
+                <a href="register.html">Create Account</a>
+            </p>
+
+        </section>
+    </main>
+
+    <footer>
+        ShopEase &middot; Software Engineering Lab
+    </footer>
+
+    <script>
+        const form = document.getElementById('login-form');
+        const message = document.getElementById('form-message');
+        const button = form.querySelector('button');
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+
+            const email =
+                document.getElementById('email').value.trim();
+
+            const password =
+                document.getElementById('password').value;
+
+            message.textContent = '';
+            message.style.color = 'red';
+
+            button.disabled = true;
+            button.textContent = 'Logging in...';
+
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email,
+                        password
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    message.textContent =
+                        data.error || 'Login failed.';
+                    return;
+                }
+
+                if (!data.token || !data.user) {
+                    message.textContent =
+                        'Invalid server response.';
+                    return;
+                }
+
+                // Remove old session data
+                sessionStorage.removeItem('token');
+                sessionStorage.removeItem('user');
+
+                // Save login data
+                localStorage.setItem('token', data.token);
+
+                localStorage.setItem(
+                    'user',
+                    JSON.stringify(data.user)
+                );
+
+                message.style.color = 'green';
+                message.textContent = 'Login successful!';
+
+                form.reset();
+
+                // Redirect to Home Page
+                setTimeout(() => {
+                    window.location.href = 'index.html';
+                }, 1000);
+
+                return;
+
+            } catch (error) {
+                message.textContent =
+                    'Unable to complete login.';
+            }
+
+            button.disabled = false;
+            button.textContent = 'Login';
+        });
+
+        form.addEventListener('input', () => {
+            button.disabled = false;
+            button.textContent = 'Login';
+        });
+    </script>
+
+</body>
+</html>
