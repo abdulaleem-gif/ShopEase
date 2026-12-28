@@ -5,7 +5,6 @@ const http = require('node:http');
 const path = require('node:path');
 const healthController = require('./controllers/healthController');
 
-
 function createServer() {
     const app = express();
 
@@ -16,6 +15,8 @@ function createServer() {
 
     // Health Check
     app.get('/api/health', healthController);
+
+    // Authentication Routes
     app.use('/api/auth', authRoutes);
 
     // Front-End
@@ -26,6 +27,12 @@ function createServer() {
     app.get('/styles.css', (req, res) => {
         res.sendFile(path.join(frontend, 'styles.css'));
     });
+
+    // Admin Dashboard Static Files
+    app.use(
+        '/admin',
+        express.static(path.join(frontend, 'admin'))
+    );
 
     // Method Not Allowed
     app.all(

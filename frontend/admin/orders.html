@@ -1,0 +1,315 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Manage Orders | ShopEase</title>
+
+    <link rel="stylesheet" href="admin.css">
+
+    <script src="admin.js" defer></script>
+    <script src="orders.js" defer></script>
+</head>
+
+<body>
+
+    <aside class="sidebar">
+
+        <h2>ShopEase</h2>
+
+        <p class="sidebar-subtitle">Admin Panel</p>
+
+        <nav aria-label="Admin navigation">
+
+            <a href="index.html">Dashboard</a>
+
+            <a href="products.html">Products</a>
+
+            <a href="categories.html">Categories</a>
+
+            <a href="discounts.html">Discounts</a>
+
+            <a href="orders.html" class="active">
+                Orders
+            </a>
+
+            <a href="../index.html">Back to Store</a>
+
+        </nav>
+
+        <button id="logoutBtn" class="logout-btn">
+            Logout
+        </button>
+
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div>
+                <h1>Order Management</h1>
+                <p>View and manage customer orders</p>
+            </div>
+
+            <div class="admin-profile">
+                <span id="adminName">Admin</span>
+            </div>
+
+        </header>
+
+        <div id="statusMessage" role="status" aria-live="polite">
+            Order data is not loaded yet.
+        </div>
+
+        <!-- Order Statistics -->
+
+        <section class="stats-grid" aria-label="Order statistics">
+
+            <article class="stat-card">
+                <h3>Total Orders</h3>
+                <p id="totalOrders">—</p>
+            </article>
+
+            <article class="stat-card">
+                <h3>Pending Orders</h3>
+                <p id="pendingOrders">—</p>
+            </article>
+
+            <article class="stat-card">
+                <h3>Shipped Orders</h3>
+                <p id="shippedOrders">—</p>
+            </article>
+
+            <article class="stat-card">
+                <h3>Delivered Orders</h3>
+                <p id="deliveredOrders">—</p>
+            </article>
+
+        </section>
+
+        <!-- Search and Filter -->
+
+        <section class="panel">
+
+            <h2>Search and Filter Orders</h2>
+
+            <div class="form-grid">
+
+                <div class="form-group">
+
+                    <label for="searchInput">
+                        Search Orders
+                    </label>
+
+                    <input
+                        type="search"
+                        id="searchInput"
+                        placeholder="Search by order ID or customer..."
+                    >
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="statusFilter">
+                        Order Status
+                    </label>
+
+                    <select id="statusFilter">
+
+                        <option value="">All Statuses</option>
+
+                        <option value="pending">Pending</option>
+
+                        <option value="processing">Processing</option>
+
+                        <option value="shipped">Shipped</option>
+
+                        <option value="delivered">Delivered</option>
+
+                        <option value="cancelled">Cancelled</option>
+
+                    </select>
+
+                </div>
+
+            </div>
+
+            <button
+                type="button"
+                id="refreshOrdersBtn"
+                class="btn-primary"
+                disabled
+            >
+                Refresh Orders
+            </button>
+
+        </section>
+
+        <!-- Orders Table -->
+
+        <section class="panel">
+
+            <h2>All Orders</h2>
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+                            <th scope="col">Order ID</th>
+                            <th scope="col">Customer</th>
+                            <th scope="col">Total Amount</th>
+                            <th scope="col">Payment Status</th>
+                            <th scope="col">Order Status</th>
+                            <th scope="col">Date</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="ordersTable">
+
+                        <tr>
+                            <td colspan="7">
+                                Order data is not loaded yet.
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+        <!-- Order Details -->
+
+        <section class="panel" id="orderDetailsPanel" hidden>
+
+            <h2>Order Details</h2>
+
+            <p id="orderDetailsStatus" role="status"></p>
+
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <strong>Order ID</strong>
+                    <p id="detailOrderId">—</p>
+                </div>
+
+                <div class="form-group">
+                    <strong>Customer</strong>
+                    <p id="detailCustomer">—</p>
+                </div>
+
+                <div class="form-group">
+                    <strong>Total Amount</strong>
+                    <p id="detailTotal">—</p>
+                </div>
+
+                <div class="form-group">
+                    <strong>Shipping Address</strong>
+                    <p id="detailAddress">—</p>
+                </div>
+
+            </div>
+
+            <h2>Order Items</h2>
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Product</th>
+                            <th scope="col">Quantity</th>
+                            <th scope="col">Unit Price</th>
+                            <th scope="col">Subtotal</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="orderItemsTable">
+
+                        <tr>
+                            <td colspan="4">
+                                Order items are not loaded yet.
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <br>
+
+            <form id="orderStatusForm">
+
+                <input type="hidden" id="selectedOrderId">
+
+                <div class="form-group">
+
+                    <label for="newOrderStatus">
+                        Update Order Status
+                    </label>
+
+                    <select id="newOrderStatus" required>
+
+                        <option value="">Select Status</option>
+
+                        <option value="pending">Pending</option>
+
+                        <option value="processing">Processing</option>
+
+                        <option value="shipped">Shipped</option>
+
+                        <option value="delivered">Delivered</option>
+
+                        <option value="cancelled">Cancelled</option>
+
+                    </select>
+
+                </div>
+
+                <div class="quick-actions">
+
+                    <button
+                        type="submit"
+                        id="updateStatusBtn"
+                        class="btn-primary"
+                        disabled
+                    >
+                        Update Status
+                    </button>
+
+                    <button
+                        type="button"
+                        id="closeDetailsBtn"
+                        class="btn-delete"
+                    >
+                        Close Details
+                    </button>
+
+                </div>
+
+            </form>
+
+        </section>
+
+        <footer>
+            <p>ShopEase Admin Dashboard</p>
+        </footer>
+
+    </main>
+
+</body>
+</html>

@@ -1,0 +1,131 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | ShopEase</title>
+    <link rel="stylesheet" href="admin.css">
+    <script src="admin.js" defer></script>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <h2>ShopEase</h2>
+        <p class="sidebar-subtitle">Admin Panel</p>
+
+        <nav aria-label="Admin navigation">
+            <a href="index.html" class="active">Dashboard</a>
+            <a href="products.html">Products</a>
+            <a href="categories.html">Categories</a>
+            <a href="discounts.html">Discounts</a>
+            <a href="orders.html">Orders</a>
+            <a href="../index.html">Back to Store</a>
+        </nav>
+
+        <button id="logoutBtn" class="logout-btn">
+            Logout
+        </button>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h1>Admin Dashboard</h1>
+                <p>Manage your ShopEase store</p>
+            </div>
+
+            <div class="admin-profile">
+                <span id="adminName">Admin</span>
+            </div>
+        </header>
+
+        <section id="statusMessage" role="status" aria-live="polite">
+            Dashboard data is not loaded yet.
+        </section>
+
+        <section class="stats-grid" aria-label="Store statistics">
+
+            <article class="stat-card">
+                <h3>Total Products</h3>
+                <p id="totalProducts">—</p>
+                <a href="products.html">Manage Products</a>
+            </article>
+
+            <article class="stat-card">
+                <h3>Total Categories</h3>
+                <p id="totalCategories">—</p>
+                <a href="categories.html">Manage Categories</a>
+            </article>
+
+            <article class="stat-card">
+                <h3>Total Orders</h3>
+                <p id="totalOrders">—</p>
+                <a href="orders.html">Manage Orders</a>
+            </article>
+
+            <article class="stat-card">
+                <h3>Active Discounts</h3>
+                <p id="activeDiscounts">—</p>
+                <a href="discounts.html">Manage Discounts</a>
+            </article>
+
+        </section>
+
+        <section class="panel">
+            <h2>Quick Actions</h2>
+
+            <div class="quick-actions">
+                <a class="action-btn" href="products.html">
+                    Manage Products
+                </a>
+
+                <a class="action-btn" href="categories.html">
+                    Manage Categories
+                </a>
+
+                <a class="action-btn" href="discounts.html">
+                    Manage Discounts
+                </a>
+
+                <a class="action-btn" href="orders.html">
+                    View Orders
+                </a>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>Recent Orders</h2>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Order ID</th>
+                            <th scope="col">Customer</th>
+                            <th scope="col">Total</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Date</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="recentOrders">
+                        <tr>
+                            <td colspan="5">
+                                Order data is not loaded yet.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <footer>
+            <p>ShopEase Admin Dashboard</p>
+        </footer>
+
+    </main>
+
+</body>
+</html>
