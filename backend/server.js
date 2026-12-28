@@ -5,7 +5,6 @@ const http = require('node:http');
 const path = require('node:path');
 const healthController = require('./controllers/healthController');
 
-
 function createServer() {
     const app = express();
 
@@ -65,11 +64,13 @@ function createServer() {
     return http.createServer(app);
 }
 
+// Start Server
 if (require.main === module) {
     const port = Number(process.env.PORT || 3000);
+    const host = process.env.HOST || '127.0.0.1';
 
-    createServer().listen(port, '127.0.0.1', () => {
-        console.log(`ShopEase running on http://localhost:${port}`);
+    createServer().listen(port, host, () => {
+        console.log(`ShopEase running on http://${host}:${port}`);
     });
 }
 
