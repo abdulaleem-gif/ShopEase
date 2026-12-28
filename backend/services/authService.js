@@ -12,7 +12,7 @@ function createError(message, status) {
     return error;
 }
 
-async function register(input) {
+async function createAccount(input, role , saveUser = userRepository.createUser) {
     const full_name =
         typeof input?.full_name === 'string'
             ? input.full_name.trim()
@@ -51,12 +51,12 @@ async function register(input) {
     
 
     try {
-        return await userRepository.createUser({
+        return await saveUser({
             full_name,
             email,
             password_hash,
-            role: 'customer'
-        });
+            role
+});
     } catch (error) {
         if (error.code === 'P2002') {
             throw createError('Email already registered', 409);
@@ -64,6 +64,25 @@ async function register(input) {
 
         throw error;
     }
+}
+
+// Register a regular customer
+async function register(input) {
+    return createAccount(input, 'customer');
+}
+
+// Create an administrator account
+async function createAdmin(input) {
+    return createAccount(input, 'admin');
+}
+
+// Bootstrap the first administrator
+async function bootstrapAdmin(input) {
+    return createAccount(
+        input,
+        'admin',
+        userRepository.createFirstAdmin
+    );
 }
 
 async function login(input) {
@@ -134,4 +153,4 @@ async function login(input) {
 }
 
 
-module.exports = { register, login };
+module.exports = { register, createAdmin, bootstrapAdmin, login };
