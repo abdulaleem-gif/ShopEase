@@ -1,0 +1,371 @@
+# ShopEase – Non-Functional Requirements Verification
+
+## 1. Document Information
+
+| Field | Value |
+|---|---|
+| Project | ShopEase |
+| Jira Task | KAN-39 |
+| Task Name | Verify Non-Functional Requirements |
+| Prepared By | Abdallah Al-Rjoob |
+| Date | December 28, 2026 |
+| Branch | feature/KAN-39-verify-nfr |
+| Baseline Commit | 27ecfe4 |
+| Status | In Progress |
+
+## 2. Objective
+
+The objective of this document is to verify the available non-functional requirements of ShopEase, including security, reliability, performance, error handling, authentication, authorization, and data persistence.
+
+This document records actual local test results and identifies requirements that cannot yet be verified because of implementation dependencies.
+
+## 3. Test Environment
+
+| Component | Configuration |
+|---|---|
+| Operating System | Windows |
+| Runtime | Node.js v24.24.0 |
+| Package Manager | npm 11.21.3 |
+| Backend Framework | Express.js |
+| Database | PostgreSQL |
+| ORM | Prisma |
+| Test Database | shopease_test |
+| Docker Compose | v5.8.1 |
+| Testing Framework | Node.js Test Runner |
+| Environment | Local Development and Testing |
+
+Docker Compose was available, but the reliability measurement reported below was performed using a local Node.js server.
+
+## 4. Automated Testing Results
+
+The following commands were executed from the backend directory:
+
+```bash
+npm test
+npm run test:integration
+```
+
+| Test Category | Total | Passed | Failed |
+|---|---:|---:|---:|
+| Unit and Server Tests, including Security Regression | 20 | 20 | 0 |
+| Integration Tests | 17 | 17 | 0 |
+| Total | 37 | 37 | 0 |
+
+Overall test pass rate: 100%.
+
+Execution durations:
+
+- Unit and server tests: 2230.7863 ms.
+- Integration tests: 5288.3714 ms.
+- Total execution duration: approximately 7.52 seconds.
+- Skipped tests: 0.
+- Cancelled tests: 0.
+
+## 5. Security Verification
+
+### 5.1 Password Hashing
+
+Status: Verified locally.
+
+The authentication service uses bcryptjs with a cost factor of 12 to hash user passwords before storing them in the database.
+
+Verification includes:
+
+- Password hashing before database storage.
+- Password validation during registration.
+- Password verification during login.
+- Rejection of incorrect passwords.
+- Rejection of invalid registration input.
+- Exclusion of password hashes from registration responses.
+
+Registration integration tests confirmed that the stored password hash matches the supplied password through bcrypt comparison.
+
+### 5.2 Authentication
+
+Status: Verified locally.
+
+The system uses JSON Web Tokens (JWT) for authentication.
+
+Verified controls include:
+
+- Successful customer login.
+- Successful administrator login.
+- Rejection of incorrect credentials.
+- Rejection of missing tokens.
+- Rejection of invalid tokens.
+- Rejection of expired tokens.
+- Rejection of tokens belonging to deleted users.
+
+### 5.3 Role-Based Authorization
+
+Status: Verified locally for the available protected endpoints.
+
+The system implements server-side role-based authorization.
+
+Verified scenarios include:
+
+- Customers can access their own profile.
+- Customers cannot access the protected administrator endpoint.
+- Administrators can access the protected administrator endpoint.
+- Authorization uses the current database role rather than relying exclusively on the token role.
+- Unauthenticated users are rejected.
+
+Authorization of future product, order, discount, and payment endpoints requires additional verification.
+
+### 5.4 Sensitive Data Protection in Server Logs
+
+Status: Verified for the tested malformed JSON request.
+
+During security verification, a vulnerability was identified in the server error handler.
+
+The previous implementation logged the complete error object:
+
+```javascript
+console.error(err);
+```
+
+Malformed JSON requests could cause sensitive request data, including passwords, to appear in server logs.
+
+The error handler was updated to record only the HTTP error status:
+
+```javascript
+const status = err.status || 500;
+
+console.error('Request failed', { status });
+```
+
+A security regression test was added:
+
+```text
+backend/tests/security.unit.test.js
+```
+
+The test verifies that:
+
+- Malformed JSON receives HTTP 400.
+- The response contains a generic error message.
+- The server records an error event.
+- The synthetic password does not appear in the captured logs.
+
+Test result:
+
+```text
+Malformed JSON does not expose sensitive data in server logs
+
+Tests: 1
+Passed: 1
+Failed: 0
+```
+
+Only synthetic test credentials were used.
+
+This result does not establish that every logging path in the application is free of sensitive information.
+
+### 5.5 Payment Data Security
+
+Status: Blocked.
+
+The payment API was not available in the tested baseline.
+
+The following checks must be performed after payment functionality becomes available:
+
+- Use synthetic payment information only.
+- Validate payment input.
+- Verify authorization of payment operations.
+- Verify that sensitive payment information is not exposed in responses.
+- Verify that sensitive payment information is not exposed in logs.
+- Verify that prohibited sensitive payment data is not stored.
+
+No real payment card details were used during verification.
+
+## 6. Reliability Verification
+
+### 6.1 Local Health Endpoint Test
+
+A local reliability test was performed against:
+
+```http
+GET /api/health
+```
+
+Test conditions:
+
+- 100 sequential HTTP requests.
+- Local loopback address: 127.0.0.1.
+- Dynamically allocated server port.
+- Request timeout: 5000 milliseconds.
+- No concurrent load.
+- Node.js performance timer.
+- Successful requests required HTTP 200 and a response status of "ok".
+- Response measurements included reading and parsing the JSON response.
+
+### 6.2 Reliability Results
+
+| Metric | Actual Result |
+|---|---:|
+| Total Requests | 100 |
+| Successful Requests | 100 |
+| Failed Requests | 0 |
+| Observed Success Rate | 100% |
+| Observed Error Rate | 0% |
+| Average Response Time | 1.79 ms |
+| Minimum Response Time | 0.46 ms |
+| Maximum Response Time | 62.03 ms |
+
+Result: Passed under the tested local conditions.
+
+All 100 requests completed successfully.
+
+These measurements represent a limited local health endpoint test and must not be interpreted as production availability or application-wide reliability guarantees.
+
+## 7. Performance Verification
+
+### 7.1 Product Search Performance – NF01
+
+Requirement:
+
+Product search response time must satisfy the SRS target of 2 seconds.
+
+Status: Blocked.
+
+The product search endpoint was not available in the tested baseline. Therefore, compliance with NF01 could not be measured.
+
+The local health endpoint average response time of 1.79 ms is not evidence of product search performance.
+
+### 7.2 Planned Product Search Test
+
+Once the search API becomes available:
+
+1. Prepare a representative product dataset.
+2. Record the dataset size and test environment.
+3. Execute repeated product search requests.
+4. Measure response times.
+5. Record minimum, average, maximum, and percentile response times.
+6. Compare the results against the NF01 acceptance threshold.
+7. Document unsuccessful requests and performance limitations.
+
+## 8. Error Handling Verification
+
+The available automated tests verified rejection of several invalid operations.
+
+| Scenario | Result |
+|---|---|
+| Invalid registration email | Passed |
+| Short password | Passed |
+| Duplicate email | Passed |
+| Incorrect login credentials | Passed |
+| Invalid login input | Passed |
+| Missing authentication token | Passed |
+| Invalid authentication token | Passed |
+| Expired authentication token | Passed |
+| Unauthorized administrator access | Passed |
+| Malformed JSON | Passed |
+| Missing routes | Passed |
+| Sensitive data protection in tested error logs | Passed |
+
+The malformed JSON regression test also confirmed that the client receives a generic error response instead of sensitive request details.
+
+## 9. Database Persistence
+
+Status: Verified locally for registration.
+
+Integration tests were executed against the separate PostgreSQL test database:
+
+```text
+shopease_test
+```
+
+Verified scenarios include:
+
+- Successful registration and database storage.
+- Password hash storage.
+- Duplicate email rejection.
+- Authentication using stored user information.
+- Authorization using the current database role.
+- Rejection of tokens associated with deleted users.
+
+Persistence of products, carts, orders, reviews, discounts, and payments requires further verification when the relevant implementations are available.
+
+## 10. Production Reliability Limitations
+
+The following production-level requirements have not been verified:
+
+- Production uptime.
+- Mean Time Between Failures (MTBF).
+- Long-term production error rate.
+- Concurrent user capacity.
+- Production load performance.
+- Production recovery and availability.
+
+A successful local test involving 100 requests is insufficient to establish these production-level metrics.
+
+Production monitoring and additional load and reliability testing are required.
+
+## 11. Verification Summary
+
+| Requirement | Verification Status |
+|---|---|
+| Password Hashing | Verified Locally |
+| Authentication | Verified Locally |
+| Role-Based Authorization | Verified for Available Endpoints |
+| Sensitive Data Protection in Tested Logs | Verified Locally |
+| Automated Testing | 37/37 Passed |
+| Local Health Endpoint Reliability | 100/100 Passed |
+| Error Handling | Verified for Tested Scenarios |
+| Registration Database Persistence | Verified Locally |
+| Product Search Performance – NF01 | Blocked |
+| Payment Data Security | Blocked |
+| Production Uptime | Not Verified |
+| Production MTBF | Not Verified |
+| Production Error Rate | Not Verified |
+
+## 12. Evidence and Modified Files
+
+The verification evidence includes:
+
+- Automated unit and server test results.
+- Automated integration test results.
+- Security regression test results.
+- Local reliability measurements.
+- Test environment version information.
+- Source code inspection.
+
+Modified and added files:
+
+```text
+backend/server.js
+backend/tests/security.unit.test.js
+docs/NFR-verification.md
+```
+
+No environment files, passwords, database credentials, JWT secrets, or real payment details should be committed.
+
+## 13. Remaining Actions
+
+- [x] Verify password hashing.
+- [x] Verify authentication.
+- [x] Verify role-based authorization for available endpoints.
+- [x] Identify sensitive logging vulnerability.
+- [x] Implement secure error logging.
+- [x] Add security regression test.
+- [x] Execute all 37 automated tests.
+- [x] Execute 100 local reliability requests.
+- [x] Verify registration database persistence.
+- [x] Document available verification evidence.
+- [ ] Measure product search performance against NF01.
+- [ ] Verify simulated payment data security.
+- [ ] Verify production-level reliability requirements.
+- [ ] Submit changes for team review.
+- [ ] Update the Requirements Traceability Matrix with final verification evidence.
+
+## 14. Conclusion
+
+The available ShopEase functionality demonstrated successful local security and reliability verification.
+
+All 37 automated tests passed, and all 100 sequential health endpoint requests completed successfully. The observed average health endpoint response time was 1.79 ms.
+
+A sensitive data logging vulnerability was identified, corrected, and covered by an automated regression test.
+
+Product search performance, payment security, and production-level reliability remain unverified.
+
+KAN-39 should remain in progress until the outstanding acceptance criteria are verified and the results are reviewed by the team.
