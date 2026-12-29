@@ -142,7 +142,7 @@
                 <h2>Order Confirmation</h2>
 
                 <form id="checkout-form">
-<p>Shipping and payment integration is pending.</p>
+<p>Shipping details are not supported yet. Payment is simulated.</p>
 <fieldset id="pending-checkout-fields" hidden disabled>
 
                     <!-- Full Name -->
@@ -244,27 +244,41 @@
 
                     </div>
 
-                    <!-- Payment Method -->
-
-                    <fieldset class="payment-section">
-
-                        <legend>Payment Method</legend>
-
-                        <label class="payment-option">
-
-                            <input type="radio"
-                                   name="payment_method"
-                                   value="cash_on_delivery"
-                                   checked
-                                   required>
-
-                            Cash on Delivery
-
-                        </label>
-
                     </fieldset>
 
-                    </fieldset>
+<fieldset class="payment-section">
+    <legend>Payment Method</legend>
+
+    <label class="payment-option">
+        <input type="radio"
+               name="payment_method"
+               value="cash_on_delivery"
+               checked required>
+        Cash on Delivery
+    </label>
+
+    <label class="payment-option">
+        <input type="radio"
+               name="payment_method"
+               value="credit_card">
+        Credit Card (Simulated)
+    </label>
+
+    <div id="simulation-options" hidden>
+        <label for="simulation-result">
+            Simulated Payment Result
+        </label>
+
+        <select id="simulation-result"
+                name="simulation_result"
+                disabled>
+            <option value="success">Successful Payment</option>
+            <option value="failure">Declined Payment</option>
+        </select>
+
+        <p>Test payment only. No real money is charged.</p>
+    </div>
+</fieldset>
 <!-- Place Order -->
 
                     <button type="submit"

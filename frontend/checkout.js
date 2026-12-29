@@ -377,7 +377,31 @@ checkoutForm.addEventListener(
 
         }
 
-        const orderData = {};
+        const formData = new FormData(checkoutForm);
+
+        const paymentMethod = formData.get('payment_method');
+
+        if (!['cash_on_delivery', 'credit_card'].includes(paymentMethod)) {
+            checkoutMessage.textContent = 'Select a valid payment method.';
+            checkoutMessage.className = 'error-message';
+            return;
+        }
+
+        const orderData = {
+            payment_method: paymentMethod
+        };
+
+        if (paymentMethod === 'credit_card') {
+            const result = formData.get('simulation_result');
+
+            if (!['success', 'failure'].includes(result)) {
+                checkoutMessage.textContent = 'Select a valid simulation result.';
+                checkoutMessage.className = 'error-message';
+                return;
+            }
+
+            orderData.simulation_result = result;
+        }
 
         submitting = true;
 
@@ -433,6 +457,20 @@ checkoutForm.addEventListener(
             showState(successState);
 
         } catch (error) {
+
+            if (
+                error.status === 402 &&
+                ShopEaseAuth.getToken() === session.token
+            ) {
+                confirmationPending = false;
+
+                checkoutMessage.textContent =
+                    'Simulated payment declined. No order was created.';
+
+                checkoutMessage.className = 'error-message';
+
+                return;
+            }
 
             confirmationPending = true;
 
@@ -543,3 +581,24 @@ window.addEventListener(
     'pageshow',
     checkCheckoutSession
 );
+
+
+// Payment method selection
+function updatePaymentOptions() {
+    const method = checkoutForm.querySelector(
+        'input[name="payment_method"]:checked'
+    )?.value;
+
+    const simulated = method === 'credit_card';
+
+    document.getElementById('simulation-options').hidden = !simulated;
+    document.getElementById('simulation-result').disabled = !simulated;
+}
+
+checkoutForm.addEventListener('change', updatePaymentOptions);
+
+checkoutForm.addEventListener('reset', () => {
+    queueMicrotask(updatePaymentOptions);
+});
+
+updatePaymentOptions();
