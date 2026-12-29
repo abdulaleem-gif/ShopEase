@@ -103,3 +103,51 @@ Run the test suites:
 npm test
 npm run test:integration
 ```
+
+## Product Search and Filtering (KAN-36)
+
+### Endpoint
+
+`GET /api/products`
+
+This is a public endpoint that returns active products and supports searching and filtering.
+
+### Query Parameters
+
+| Parameter | Description | Example |
+|---|---|---|
+| search | Search by product name or description | `search=laptop` |
+| category_id | Filter by category ID | `category_id=2` |
+| min_price | Minimum product price | `min_price=100` |
+| max_price | Maximum product price | `max_price=500` |
+
+All parameters are optional and can be combined.
+
+### Examples
+
+Search by name:
+
+`GET /api/products?search=laptop`
+
+Filter by category:
+
+`GET /api/products?category_id=2`
+
+Filter by price:
+
+`GET /api/products?min_price=100&max_price=500`
+
+Combine filters:
+
+`GET /api/products?search=phone&category_id=2&min_price=200&max_price=800`
+
+### Validation and Results
+
+- Search is case-insensitive and checks product names and descriptions.
+- Only active products are returned.
+- Category IDs must be positive integers.
+- Prices must be valid, non-negative numbers.
+- Minimum price cannot exceed maximum price.
+- An empty search value is treated as no search filter.
+- If no products match, the API returns an empty array.
+- Invalid filter values produce a 400 Bad Request response.

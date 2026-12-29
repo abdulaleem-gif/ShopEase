@@ -252,3 +252,211 @@ test('Delete an existing product', async (t) => {
     assert.equal(result.is_active, false);
     assert.equal(deactivateProduct.mock.callCount(), 1);
 });
+
+
+// Test 14: Search products by name
+test('Search products by name', async (t) => {
+    const findAll = t.mock.method(
+        productRepository,
+        'findAll',
+        async () => [{ product_id: 1, product_name: 'Laptop' }]
+    );
+
+    const result = await productService.getAllProducts({
+        search: 'Laptop'
+    });
+
+    assert.equal(result[0].product_name, 'Laptop');
+    assert.deepEqual(findAll.mock.calls[0].arguments[0], {
+        search: 'Laptop'
+    });
+});
+
+// Test 15: Filter products by category
+test('Filter products by category', async (t) => {
+    const findAll = t.mock.method(
+        productRepository,
+        'findAll',
+        async () => []
+    );
+
+    await productService.getAllProducts({
+        category_id: '2'
+    });
+
+    assert.deepEqual(findAll.mock.calls[0].arguments[0], {
+        category_id: 2
+    });
+});
+
+// Test 16: Filter products by price range
+test('Filter products by minimum and maximum price', async (t) => {
+    const findAll = t.mock.method(
+        productRepository,
+        'findAll',
+        async () => []
+    );
+
+    await productService.getAllProducts({
+        min_price: '100',
+        max_price: '500'
+    });
+
+    assert.deepEqual(findAll.mock.calls[0].arguments[0], {
+        min_price: 100,
+        max_price: 500
+    });
+});
+
+// Test 17: Combine search and filters
+test('Combine product search and filters', async (t) => {
+    const findAll = t.mock.method(
+        productRepository,
+        'findAll',
+        async () => []
+    );
+
+    await productService.getAllProducts({
+        search: 'Phone',
+        category_id: '3',
+        min_price: '200',
+        max_price: '800'
+    });
+
+    assert.deepEqual(findAll.mock.calls[0].arguments[0], {
+        search: 'Phone',
+        category_id: 3,
+        min_price: 200,
+        max_price: 800
+    });
+});
+
+// Test 18: Ignore empty search
+test('Treat empty search as no search filter', async (t) => {
+    const findAll = t.mock.method(
+        productRepository,
+        'findAll',
+        async () => []
+    );
+
+    await productService.getAllProducts({
+        search: '   '
+    });
+
+    assert.deepEqual(findAll.mock.calls[0].arguments[0], {});
+});
+
+// Test 19: Return empty results when no products match
+test('Return empty array when no products match search', async (t) => {
+    t.mock.method(
+        productRepository,
+        'findAll',
+        async () => []
+    );
+
+    const result = await productService.getAllProducts({
+        search: 'NonExistingProduct'
+    });
+
+    assert.deepEqual(result, []);
+});
+
+// Test 20: Reject invalid category filter
+test('Reject invalid category filter', async (t) => {
+    const findAll = t.mock.method(
+        productRepository,
+        'findAll',
+        async () => []
+    );
+
+    await assert.rejects(
+        productService.getAllProducts({
+            category_id: 'abc'
+        }),
+        { message: 'Invalid category ID', status: 400 }
+    );
+
+    assert.equal(findAll.mock.callCount(), 0);
+});
+
+// Test 21: Reject negative minimum price
+test('Reject negative minimum price', async (t) => {
+    const findAll = t.mock.method(
+        productRepository,
+        'findAll',
+        async () => []
+    );
+
+    await assert.rejects(
+        productService.getAllProducts({
+            min_price: '-10'
+        }),
+        {
+            message: 'Minimum price must be a non-negative number',
+            status: 400
+        }
+    );
+
+    assert.equal(findAll.mock.callCount(), 0);
+});
+
+// Test 22: Reject invalid maximum price
+test('Reject invalid maximum price', async (t) => {
+    const findAll = t.mock.method(
+        productRepository,
+        'findAll',
+        async () => []
+    );
+
+    await assert.rejects(
+        productService.getAllProducts({
+            max_price: 'abc'
+        }),
+        {
+            message: 'Maximum price must be a non-negative number',
+            status: 400
+        }
+    );
+
+    assert.equal(findAll.mock.callCount(), 0);
+});
+
+// Test 23: Reject invalid price range
+test('Reject minimum price greater than maximum price', async (t) => {
+    const findAll = t.mock.method(
+        productRepository,
+        'findAll',
+        async () => []
+    );
+
+    await assert.rejects(
+        productService.getAllProducts({
+            min_price: '500',
+            max_price: '100'
+        }),
+        {
+            message: 'Minimum price cannot exceed maximum price',
+            status: 400
+        }
+    );
+
+    assert.equal(findAll.mock.callCount(), 0);
+});
+
+// Test 24: Reject non-text search
+test('Reject non-text search query', async (t) => {
+    const findAll = t.mock.method(
+        productRepository,
+        'findAll',
+        async () => []
+    );
+
+    await assert.rejects(
+        productService.getAllProducts({
+            search: 123
+        }),
+        { message: 'Search must be text', status: 400 }
+    );
+
+    assert.equal(findAll.mock.callCount(), 0);
+});
