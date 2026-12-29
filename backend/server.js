@@ -4,6 +4,7 @@ const express = require('express');
 const http = require('node:http');
 const path = require('node:path');
 const healthController = require('./controllers/healthController');
+const adminAccessRoutes = require('./routes/adminAccessRoutes');
 
 function createServer() {
 
@@ -26,6 +27,7 @@ function createServer() {
     app.get('/api/health', healthController);
 
     app.use('/api/auth', authRoutes);
+    app.use('/api/admin', adminAccessRoutes);
 
     // ==============================
     // Frontend
@@ -47,7 +49,7 @@ function createServer() {
 
     });
 
-    // Serve all frontend pages and JS files
+    // Serve frontend pages and JavaScript files
 
     app.use(express.static(frontend));
 
@@ -117,13 +119,12 @@ function createServer() {
 if (require.main === module) {
 
     const port = Number(process.env.PORT || 3000);
+    const host = process.env.HOST || '127.0.0.1';
 
-    createServer().listen(port, '127.0.0.1', () => {
-
-        console.log('ShopEase Server is running');
+    createServer().listen(port, host, () => {
 
         console.log(
-            `http://127.0.0.1:${port}`
+            `ShopEase running on http://${host}:${port}`
         );
 
     });
