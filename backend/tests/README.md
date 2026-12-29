@@ -291,3 +291,33 @@ Updated application-wide coverage has not been measured.
 All 135 available unit and server tests passed.
 Additional feature-specific tests and team review
 remain necessary for final acceptance.
+
+## Latest KAN-28 Verification
+
+Application baseline: 9e1fdf4.
+
+| Test Category | Passed | Failed |
+|---|---:|---:|
+| Unit and Server Tests | 136 | 0 |
+| Integration Tests | 44 | 0 |
+| Total | 180 | 0 |
+
+- Pass rate: 100%.
+- Skipped tests: 0.
+- Cancelled tests: 0.
+- Unit and server duration: 5594.7329 ms.
+- Integration duration: 9874.1718 ms.
+- Combined duration: approximately 15.47 seconds.
+- Prisma singleton identity test: Passed.
+- Docker graceful shutdown: Passed.
+- Database disconnection: Confirmed.
+- Docker exit code: 0.
+- Backend restart and health check: Passed.
+
+The automated test run was performed before the Docker
+startup command fix. The Docker fix was verified separately.
+
+Previous results remain valid for their original baselines.
+
+Complete business integration coverage, inventory consistency,
+frontend end-to-end testing and team acceptance remain pending.
