@@ -1,4 +1,3 @@
-
 const authRoutes = require('./routes/authRoutes');
 const express = require('express');
 const http = require('node:http');
@@ -26,6 +25,7 @@ function createServer() {
 
     app.get('/api/health', healthController);
 
+    // API Routes
     app.use('/api/auth', authRoutes);
     app.use('/api/admin', adminAccessRoutes);
 
@@ -86,6 +86,7 @@ function createServer() {
     // Error Handling
     // ==============================
 
+    // Secure Error Handling - KAN-39
     app.use((err, req, res, next) => {
 
         if (res.headersSent) {
@@ -94,9 +95,10 @@ function createServer() {
 
         }
 
-        console.error(err);
-
         const status = err.status || 500;
+
+        // Avoid logging sensitive request data
+        console.error('Request failed', { status });
 
         res.status(status).json({
 
