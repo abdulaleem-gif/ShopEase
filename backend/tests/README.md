@@ -1,4 +1,3 @@
-
 # ShopEase Backend Tests
 
 ## Overview
@@ -7,6 +6,10 @@ This directory contains automated unit tests, integration
 tests, and server smoke tests for the ShopEase project.
 
 KAN-30 coordinates unit test coverage across the team.
+
+The feature branch has been updated with the latest main
+branch, including role-based authorization and Docker
+configuration.
 
 ## Testing Tools
 
@@ -26,9 +29,11 @@ Unit tests do not require a running PostgreSQL database.
 | auth.login.unit.test.js | Login unit tests |
 | auth.edge-cases.unit.test.js | Authentication edge cases |
 | userRepository.unit.test.js | Repository unit tests |
+| authorization.unit.test.js | Authentication middleware and role authorization |
 | server.test.js | Server smoke tests |
 | auth.integration.test.js | Registration integration tests |
 | auth.login.integration.test.js | Login integration tests |
+| authorization.integration.test.js | Authorization integration tests |
 
 ## Running Tests
 
@@ -38,6 +43,12 @@ From the backend directory:
 npm ci
 npx prisma generate
 npm test
+```
+
+On Windows PowerShell:
+
+```powershell
+npm.cmd test
 ```
 
 ## Running Unit Tests Only
@@ -52,6 +63,14 @@ node --test tests/*.unit.test.js
 node --experimental-test-coverage --test tests/*.unit.test.js
 ```
 
+## Latest Verification
+
+- Verification date: 2026-12-29
+- Branch: feature/KAN-30-unit-tests
+- Merge commit: 46cddd2
+- Latest main merged successfully.
+- Merge conflicts: None.
+
 ## Test Results
 
 | Test Suite | Passed |
@@ -60,26 +79,51 @@ node --experimental-test-coverage --test tests/*.unit.test.js
 | Login Unit Tests | 4 |
 | Authentication Edge Cases | 14 |
 | User Repository Unit Tests | 6 |
+| Authorization Unit Tests | 9 |
 | Server Smoke Tests | 1 |
-| Total | 30 |
+| Total | 39 |
 
-- Total unit tests: 29
+- Total unit tests: 38
 - Server smoke tests: 1
-- Passed: 30
+- Passed: 39
 - Failed: 0
+- Cancelled: 0
+- Skipped: 0
 - Success rate: 100%
+- Execution time: 3350.46 ms
 
 ## Code Coverage Results
 
+The coverage command completed successfully.
+
+- Unit tests executed: 38
+- Passed: 38
+- Failed: 0
+- Execution time: 4334.88 ms
+
 | File | Lines | Branches | Functions |
 |---|---:|---:|---:|
-| authService.js | 100% | 91.89% | 100% |
-| userRepository.js | 100% | 100% | 100% |
+| authMiddleware.js | 89.19% | 81.25% | 100% |
+| roleMiddleware.js | 100% | 100% | 100% |
 | prismaClient.js | 100% | 100% | 100% |
-| Overall reported coverage | 100% | 92.68% | 100% |
+| userRepository.js | 71.79% | 100% | 66.67% |
+| authService.js | 100% | 91.89% | 100% |
+| Overall reported coverage | 93.17% | 90.63% | 88.89% |
 
 Coverage results apply only to the files included in
 the current unit test coverage report.
+
+The coverage scope has expanded following the merge
+with main.
+
+The repository now includes findById, which is not
+directly covered by the existing repository unit tests.
+
+Additional tests are needed for uncovered repository
+and authentication middleware paths.
+
+These coverage results do not represent full project
+coverage.
 
 ## Authentication Test Coverage
 
@@ -98,6 +142,18 @@ the current unit test coverage report.
 - Password hash protection.
 - Unexpected repository errors.
 
+## Authorization Test Coverage
+
+- Authenticate valid tokens using the current database role.
+- Reject missing tokens.
+- Reject invalid tokens.
+- Reject expired tokens.
+- Reject tokens belonging to deleted users.
+- Allow authorized administrator access.
+- Reject customer access to administrator routes.
+- Allow customer access to customer routes.
+- Reject unauthenticated users.
+
 ## Repository Test Coverage
 
 - Successful user creation.
@@ -110,13 +166,17 @@ the current unit test coverage report.
 Prisma is mocked before loading the repository.
 No real database queries are executed by these tests.
 
+Direct unit test coverage for findById remains pending.
+
 ## Team Coverage Matrix
 
 | Feature | Status |
 |---|---|
 | Authentication | Tested |
-| User Repository | Tested |
+| Role-Based Authorization | Tested |
+| User Repository | Tested with remaining coverage gaps |
 | Products | Pending feature owner tests |
+| Categories | Pending feature owner tests |
 | Shopping Cart | Pending feature owner tests |
 | Orders | Pending feature owner tests |
 | Discounts | Pending feature owner tests |
@@ -127,18 +187,39 @@ No real database queries are executed by these tests.
 Integration tests are maintained separately under KAN-31
 and require a dedicated PostgreSQL test database.
 
+Integration tests were not executed as part of this
+KAN-30 verification run.
+
 ## Requirements Traceability
 
 Test cases must be linked to the corresponding SRS
 requirements and RTM identifiers under KAN-38.
 
+## Completed Verification
+
+- [x] Update the branch with the latest main.
+- [x] Complete the merge successfully.
+- [x] Run all unit and server smoke tests.
+- [x] Verify that all 39 tests pass.
+- [x] Run the unit test coverage report.
+- [x] Update the coverage documentation.
+
 ## Pending Acceptance
 
-- Review unit tests from remaining feature owners.
-- Verify coverage of remaining business logic.
-- Review and approve the pull request.
+- [ ] Review and approve the current pull request.
+- [ ] Add direct unit tests for findById.
+- [ ] Improve uncovered middleware paths.
+- [ ] Review tests from remaining feature owners.
+- [ ] Verify coverage of remaining business logic.
+- [ ] Complete full team acceptance.
 
-KAN-30 local authentication and repository testing
-has been completed successfully.
+## Conclusion
 
-Full team acceptance remains pending.
+The current authentication, repository, authorization,
+and server smoke tests have passed successfully.
+
+The current pull request can proceed to team review.
+
+KAN-30 must remain open until the remaining business
+features have been implemented and tested by the
+responsible feature owners.
