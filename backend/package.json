@@ -8,7 +8,8 @@
     "start": "node --env-file=.env server.js",
     "test": "node --test tests/server.test.js tests/*.unit.test.js",
     "test:integration": "node --env-file=.env.test --test tests/*.integration.test.js",
-    "test:prepare": "node --env-file=.env.test scripts/prepare-test-database.js"
+    "test:prepare": "node --env-file=.env.test scripts/prepare-test-database.js",
+    "admin:create": "node --env-file=.env scripts/create-admin.js"
   },
   "engines": {
     "node": ">=20"
