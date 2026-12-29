@@ -55,9 +55,9 @@ Overall test pass rate: 100%.
 
 Execution durations:
 
-- Unit and server tests: 2230.7863 ms.
-- Integration tests: 5288.3714 ms.
-- Total execution duration: approximately 7.52 seconds.
+- Unit and server tests: 2305.6756 ms.
+- Integration tests: 5283.3446 ms.
+- Total execution duration: approximately 7.59 seconds.
 - Skipped tests: 0.
 - Cancelled tests: 0.
 
@@ -218,6 +218,32 @@ All 100 requests completed successfully.
 
 These measurements represent a limited local health endpoint test and must not be interpreted as production availability or application-wide reliability guarantees.
 
+### 6.3 Reproducible Reliability Test
+
+Script: backend/scripts/verify-reliability.js
+
+Run from the backend directory:
+
+    node --check scripts/verify-reliability.js
+    node --env-file=.env.test scripts/verify-reliability.js
+
+### 6.4 Repeated Verification Results
+
+Verification date: 2026-12-29.
+
+| Metric | Run 1 | Run 2 | Run 3 |
+|---|---:|---:|---:|
+| Successful Requests | 100 | 100 | 100 |
+| Failed Requests | 0 | 0 | 0 |
+| Success Rate | 100% | 100% | 100% |
+| Average Response | 1.79 ms | 8.38 ms | 1.67 ms |
+| Minimum Response | 0.46 ms | 1.02 ms | 0.48 ms |
+| Maximum Response | 62.03 ms | 96.07 ms | 67.65 ms |
+
+All 300 local requests passed.
+
+These results do not establish production reliability or NF01 compliance.
+
 ## 7. Performance Verification
 
 ### 7.1 Product Search Performance – NF01
@@ -310,7 +336,7 @@ Production monitoring and additional load and reliability testing are required.
 | Role-Based Authorization | Verified for Available Endpoints |
 | Sensitive Data Protection in Tested Logs | Verified Locally |
 | Automated Testing | 37/37 Passed |
-| Local Health Endpoint Reliability | 100/100 Passed |
+| Local Health Endpoint Reliability | 300/300 Passed across three local runs |
 | Error Handling | Verified for Tested Scenarios |
 | Registration Database Persistence | Verified Locally |
 | Product Search Performance – NF01 | Blocked |
@@ -335,6 +361,7 @@ Modified and added files:
 ```text
 backend/server.js
 backend/tests/security.unit.test.js
+backend/scripts/verify-reliability.js
 docs/NFR-verification.md
 ```
 
@@ -349,20 +376,22 @@ No environment files, passwords, database credentials, JWT secrets, or real paym
 - [x] Implement secure error logging.
 - [x] Add security regression test.
 - [x] Execute all 37 automated tests.
-- [x] Execute 100 local reliability requests.
+- [x] Execute three local reliability runs (300 requests).
+- [x] Add and verify a reproducible reliability script.
 - [x] Verify registration database persistence.
 - [x] Document available verification evidence.
 - [ ] Measure product search performance against NF01.
 - [ ] Verify simulated payment data security.
 - [ ] Verify production-level reliability requirements.
 - [ ] Submit changes for team review.
-- [ ] Update the Requirements Traceability Matrix with final verification evidence.
+- [x] Record current security fix evidence in KAN-38, PR #13, commit 316a954.
+- [ ] Update the RTM with final verification evidence.
 
 ## 14. Conclusion
 
 The available ShopEase functionality demonstrated successful local security and reliability verification.
 
-All 37 automated tests passed, and all 100 sequential health endpoint requests completed successfully. The observed average health endpoint response time was 1.79 ms.
+All 37 automated tests passed after synchronization with main. All 300 requests across three local runs passed. The reusable script recorded an average response time of 1.67 ms.
 
 A sensitive data logging vulnerability was identified, corrected, and covered by an automated regression test.
 
