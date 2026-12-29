@@ -239,3 +239,55 @@ The current pull request can proceed to team review.
 KAN-30 must remain open until the remaining business
 features have been implemented and tested by the
 responsible feature owners.
+
+## KAN-28 Integration Baseline - December 30, 2026
+
+Application baseline: 316e7f7.
+
+Branch: feature/KAN-28-rest-api-integration.
+
+### Updated Automated Test Results
+
+| Metric | Result |
+|---|---:|
+| Unit and Server Tests | 135 |
+| Passed | 135 |
+| Failed | 0 |
+| Skipped | 0 |
+| Cancelled | 0 |
+| Pass Rate | 100% |
+| Duration | 5626.6405 ms |
+
+### Verified Test Areas
+
+- User registration and login.
+- Authentication edge cases.
+- Role-based authorization.
+- Secure administrator creation.
+- User repository operations.
+- Product management.
+- Category management.
+- Shopping cart operations.
+- Customer order management.
+- Order status transition rules.
+- Simulated payment processing.
+- Product reviews and ratings.
+- Discount management.
+- Sensitive error logging.
+- Server endpoints.
+- Repository architecture boundaries.
+
+### Execution Command
+
+Run from the backend directory:
+
+    npm test
+
+The historical code coverage measurements apply only
+to their original tested baseline.
+
+Updated application-wide coverage has not been measured.
+
+All 135 available unit and server tests passed.
+Additional feature-specific tests and team review
+remain necessary for final acceptance.

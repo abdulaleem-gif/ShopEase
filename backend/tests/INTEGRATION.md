@@ -340,3 +340,78 @@ integration tests are ready for team review.
 
 KAN-31 remains In Progress until the remaining
 team integration tests are implemented and reviewed.
+
+## KAN-28 Integration Baseline - December 30, 2026
+
+Application baseline: 316e7f7.
+
+Branch: feature/KAN-28-rest-api-integration.
+
+### Updated Integration Test Results
+
+| Test Area | Passed | Failed |
+|---|---:|---:|
+| Secure Admin Creation | 8 | 0 |
+| Authentication Flow | 6 | 0 |
+| Registration | 4 | 0 |
+| Login | 5 | 0 |
+| Authorization | 8 | 0 |
+| Orders and Payments | 13 | 0 |
+| Total Integration Tests | 44 | 0 |
+| Unit and Server Tests | 135 | 0 |
+| Overall Total | 179 | 0 |
+
+### Execution Summary
+
+- Passed tests: 179.
+- Failed tests: 0.
+- Skipped tests: 0.
+- Cancelled tests: 0.
+- Pass rate: 100%.
+- Unit and server duration: 5626.6405 ms.
+- Integration duration: 9328.151 ms.
+- Combined duration: approximately 14.95 seconds.
+
+### Additional Verified Scenarios
+
+- Secure administrator creation.
+- Prevention of unauthorized administrator creation.
+- Customer order ownership.
+- Customer order details.
+- Rejection of empty checkout.
+- Order creation with discounts.
+- Cart clearing after successful checkout.
+- Rejection of unavailable products.
+- Prevention of duplicate concurrent checkout.
+- Successful simulated card payment.
+- Declined simulated card payment.
+- Transaction rollback when payment persistence fails.
+
+### Remaining Integration Coverage
+
+- Complete product CRUD integration tests.
+- Complete category CRUD integration tests.
+- Shopping cart integration tests.
+- Discount management integration tests.
+- Product review integration tests.
+- Product ownership authorization.
+- Inventory validation and stock consistency.
+- Administrator order management.
+- Complete frontend end-to-end verification.
+
+### Reproduction
+
+Run from the backend directory:
+
+    npm run test:prepare
+    npm test
+    npm run test:integration
+
+Use only the separate shopease_test database.
+
+The historical results remain valid for their original
+repository baselines.
+
+All 179 available automated tests passed on the
+integration baseline. This does not establish complete
+system integration coverage or final acceptance.
