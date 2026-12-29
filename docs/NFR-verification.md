@@ -475,3 +475,62 @@ load, large datasets, or production conditions.
 
 The historical results above remain valid for their
 original repository baselines.
+
+## 16. Latest NF01 and Docker Verification
+
+Application baseline: 9e1fdf4.
+Enhanced search verification script: d207b1a.
+
+### NF01 Search Results
+
+| Metric | Result |
+|---|---:|
+| Active Products | 3 |
+| Total Requests | 100 |
+| Successful Requests | 100 |
+| Failed Requests | 0 |
+| Incorrect Search Results | 0 |
+| Requests Above 2000 ms | 0 |
+| Minimum | 3.51 ms |
+| Average | 4.88 ms |
+| Maximum | 8.71 ms |
+| P95 | 7.56 ms |
+| P99 | 8.38 ms |
+| Threshold | 2000 ms |
+
+The enhanced script compares returned product IDs
+against expected case-insensitive search matches.
+
+The test uses five query variations, including
+matching and non-matching queries.
+
+Reproduce from the repository root:
+
+    node backend/scripts/verify-search-performance.js
+
+The test assumes a stable product dataset and measures
+100 sequential local requests. Large datasets, concurrent
+load and production performance remain unverified.
+
+### Graceful Shutdown Verification
+
+| Metric | Before Fix | After Fix |
+|---|---:|---:|
+| Docker Stop Duration | 15.3 seconds | 0.3 seconds |
+| Exit Code | 137 | 0 |
+| Graceful Shutdown | Failed | Passed |
+
+Node.js now receives termination signals directly
+through the corrected Docker startup command.
+
+Database disconnection, backend restart and health
+check were confirmed.
+
+Automated tests: 136 unit and server tests plus
+44 integration tests passed before the Docker fix.
+
+Shutdown during active requests and production-level
+reliability have not been verified.
+
+KAN-39 remains In Progress pending remaining
+verification and team acceptance.
