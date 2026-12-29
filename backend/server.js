@@ -1,4 +1,5 @@
 
+const prisma = require('./repositories/prismaClient');
 const authRoutes = require('./routes/authRoutes');
 const express = require('express');
 const http = require('node:http');
@@ -71,9 +72,56 @@ if (require.main === module) {
     const port = Number(process.env.PORT || 3000);
     const host = process.env.HOST || '127.0.0.1';
 
-    createServer().listen(port, host, () => {
+    const server = createServer().listen(port, host, () => {
         console.log(`ShopEase running on http://${host}:${port}`);
     });
+
+    let isShuttingDown = false;
+
+    async function shutdown() {
+        if (isShuttingDown) {
+            return;
+        }
+
+        isShuttingDown = true;
+
+        console.log('Shutting down server...');
+
+        const timeout = setTimeout(() => {
+            console.error('Shutdown timed out');
+            process.exit(1);
+        }, 10000);
+
+        timeout.unref();
+
+        try {
+            await new Promise((resolve, reject) => {
+                server.close((error) => {
+                    if (error) {
+                        reject(error);
+                    } else {
+                        resolve();
+                    }
+                });
+            });
+        } catch (error) {
+            console.error('Failed to close HTTP server');
+            process.exitCode = 1;
+        } finally {
+            try {
+                await prisma.$disconnect();
+                console.log('Database disconnected');
+            } catch (error) {
+                console.error('Failed to disconnect database');
+                process.exitCode = 1;
+            }
+
+            clearTimeout(timeout);
+        }
+    }
+
+    process.on('SIGINT', shutdown);
+    process.on('SIGTERM', shutdown);
 }
 
 module.exports = { createServer };
