@@ -39,4 +39,12 @@ async function login(req, res, next) {
     }
 }
 
-module.exports = { register, login };
+function me(req, res) {
+
+    return res.status(200).json({
+        user: req.user
+    });
+
+}
+
+module.exports = { register, login , me };

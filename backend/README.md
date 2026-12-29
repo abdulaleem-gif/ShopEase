@@ -66,3 +66,40 @@ Never commit these files to GitHub.
 | Total | 19 |
 
 All 19 tests passed successfully.
+
+## Role-Based Authorization (RBAC)
+
+Implemented in KAN-13.
+
+### Features
+
+- JWT verification middleware.
+- Role-based access control for customers and admins.
+- Database-based user and role verification.
+- Rejection of missing, invalid and expired tokens.
+- Protection against unauthorized access.
+
+### Protected Endpoints
+
+| Method | Endpoint | Access |
+|--------|----------|--------|
+| GET | /api/auth/me | Customer, Admin |
+| GET | /api/admin/access | Admin only |
+
+### HTTP Status Codes
+
+- 200 OK: Access granted.
+- 401 Unauthorized: Missing or invalid authentication.
+- 403 Forbidden: Insufficient permissions.
+
+### Automated Tests
+
+- Authorization Unit Tests: 9.
+- Authorization Integration Tests: 8.
+
+Run the test suites:
+
+```bash
+npm test
+npm run test:integration
+```
