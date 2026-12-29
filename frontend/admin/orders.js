@@ -6,6 +6,7 @@ const ORDER_ENDPOINT = "/admin/orders";
 
 let orders = [];
 let detailsRequestId = 0;
+let orderUpdatePending = false;
 
 const ordersTable = document.getElementById("ordersTable");
 const searchInput = document.getElementById("searchInput");
@@ -31,7 +32,7 @@ function formatPrice(value) {
 
 // Get customer name
 function getCustomerName(order) {
-    return order.customer_name ||
+    return order.customer_name || order.customer?.full_name ||
         order.user?.full_name ||
         order.users?.full_name ||
         order.full_name ||
@@ -45,17 +46,17 @@ function updateStatistics() {
 
     document.getElementById("pendingOrders").textContent =
         orders.filter(order =>
-            order.status === "pending"
+            (order.order_status ?? order.status) === "pending"
         ).length;
 
     document.getElementById("shippedOrders").textContent =
         orders.filter(order =>
-            order.status === "shipped"
+            (order.order_status ?? order.status) === "shipped"
         ).length;
 
     document.getElementById("deliveredOrders").textContent =
         orders.filter(order =>
-            order.status === "delivered"
+            (order.order_status ?? order.status) === "delivered"
         ).length;
 }
 
@@ -94,7 +95,13 @@ async function loadOrders() {
             throw new Error("Unexpected API response.");
         }
 
-        updateStatistics();
+        if (dashboardCount(data, orders) === orders.length) {
+            updateStatistics();
+        } else {
+            resetStatistics();
+            document.getElementById("totalOrders").textContent =
+                dashboardCount(data, orders);
+        }
 
         filterOrders();
 
@@ -155,19 +162,19 @@ function renderOrders(items) {
         );
 
         row.appendChild(
-            createCell(order.payment_status)
+            createCell(order.payment_status ?? order.payment?.payment_status ?? order.payments?.payment_status ?? "Unknown")
         );
 
-        const statusCell = createCell(order.status);
+        const statusCell = createCell((order.order_status ?? order.status));
 
         statusCell.style.fontWeight = "bold";
 
-        switch (order.status) {
+        switch ((order.order_status ?? order.status)) {
             case "pending":
                 statusCell.style.color = "#92400e";
                 break;
 
-            case "processing":
+            case "confirmed":
                 statusCell.style.color = "#1d4ed8";
                 break;
 
@@ -232,7 +239,7 @@ function filterOrders() {
 
         const matchesStatus =
             !selectedStatus ||
-            order.status === selectedStatus;
+            (order.order_status ?? order.status) === selectedStatus;
 
         return matchesSearch && matchesStatus;
     });
@@ -271,8 +278,8 @@ function renderOrderItems(items) {
 
         const productName =
             item.product_name ||
-            item.product?.name ||
-            item.products?.name ||
+            item.product?.product_name || item.product?.name ||
+            item.products?.product_name || item.products?.name ||
             "—";
 
         const price = item.unit_price ?? item.price;
@@ -330,7 +337,7 @@ function clearOrderDetails() {
 
 // View order details
 async function viewOrderDetails(orderId) {
-    if (!checkAdminAccess()) return;
+    if (!(await verifyAdminAccess())) return;
 
     const requestId = ++detailsRequestId;
 
@@ -372,7 +379,7 @@ async function viewOrderDetails(orderId) {
             order.order_id;
 
         document.getElementById("newOrderStatus").value =
-            order.status || "";
+            (order.order_status ?? order.status) || "";
 
         renderOrderItems(
             order.items ?? order.order_items
@@ -404,7 +411,23 @@ async function viewOrderDetails(orderId) {
 async function updateOrderStatus(event) {
     event.preventDefault();
 
-    if (!checkAdminAccess()) return;
+    if (orderUpdatePending || updateStatusBtn.disabled) {
+        return;
+    }
+
+    orderUpdatePending = true;
+
+    try {
+        await performUpdateOrderStatus(event);
+    } finally {
+        orderUpdatePending = false;
+    }
+}
+
+async function performUpdateOrderStatus(event) {
+    event.preventDefault();
+
+    if (!(await verifyAdminAccess())) return;
 
     const orderId =
         document.getElementById("selectedOrderId").value;
@@ -414,7 +437,7 @@ async function updateOrderStatus(event) {
 
     const allowedStatuses = [
         "pending",
-        "processing",
+        "confirmed",
         "shipped",
         "delivered",
         "cancelled"
@@ -486,7 +509,7 @@ function closeOrderDetails() {
 
 // Initialize order management
 document.addEventListener("DOMContentLoaded", async () => {
-    if (!checkAdminAccess()) return;
+    if (!(await verifyAdminAccess())) return;
 
     searchInput.addEventListener(
         "input",

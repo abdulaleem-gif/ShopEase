@@ -6,6 +6,7 @@ const DISCOUNT_ENDPOINT = "/admin/discounts";
 const PRODUCT_ENDPOINT = "/admin/products";
 
 let discounts = [];
+let discountOperationPending = false;
 let products = [];
 
 const discountForm = document.getElementById("discountForm");
@@ -42,7 +43,7 @@ async function loadProducts() {
     products.forEach(product => {
         select.appendChild(
             new Option(
-                product.name,
+                product.product_name ?? product.name ?? "Unknown Product",
                 product.product_id
             )
         );
@@ -55,55 +56,50 @@ function getProductName(productId) {
         item => String(item.product_id) === String(productId)
     );
 
-    return product?.name || "Unknown Product";
+    return product?.product_name ?? product?.name ?? "Unknown Product";
 }
 
-// Convert date to input format
+// Convert timestamp to local input format
 function toInputDate(value) {
     if (!value) return "";
 
-    const date = String(value).slice(0, 10);
+    const date = new Date(value);
 
-    return /^\d{4}-\d{2}-\d{2}$/.test(date)
-        ? date
-        : "";
-}
+    if (!Number.isFinite(date.getTime())) {
+        return "";
+    }
 
-// Get today's local date
-function getToday() {
-    const date = new Date();
+    const local = new Date(
+        date.getTime() - date.getTimezoneOffset() * 60000
+    );
 
-    const year = date.getFullYear();
-
-    const month = String(
-        date.getMonth() + 1
-    ).padStart(2, "0");
-
-    const day = String(
-        date.getDate()
-    ).padStart(2, "0");
-
-    return `${year}-${month}-${day}`;
+    return local.toISOString().slice(0, 19);
 }
 
 // Calculate discount status
 function getDiscountStatus(discount) {
-    const today = getToday();
+    if (discount.is_active === false) {
+        return "Inactive";
+    }
 
-    const start = toInputDate(discount.start_date);
-    const end = toInputDate(discount.end_date);
-
-    if (!start || !end || end < start) {
+    if (discount.is_active !== true) {
         return "Unknown";
     }
 
-    if (today < start) {
-        return "Scheduled";
+    const now = Date.now();
+    const start = Date.parse(discount.start_date);
+    const end = Date.parse(discount.end_date);
+
+    if (
+        !Number.isFinite(start) ||
+        !Number.isFinite(end) ||
+        end <= start
+    ) {
+        return "Unknown";
     }
 
-    if (today > end) {
-        return "Expired";
-    }
+    if (now < start) return "Scheduled";
+    if (now > end) return "Expired";
 
     return "Active";
 }
@@ -163,16 +159,20 @@ function renderDiscounts(items) {
             )
         );
 
-        const percentage = Number(
-            discount.discount_percentage
-        );
+        const type = discount.discount_type;
+        const value = Number(discount.discount_value);
 
         row.appendChild(
             createCell(
-                discount.discount_percentage != null &&
-                Number.isFinite(percentage)
-                    ? `${percentage}%`
-                    : "—"
+                discount.discount_value != null &&
+                Number.isFinite(value) &&
+                value > 0
+                    ? type === "percentage"
+                        ? `${value}%`
+                        : type === "fixed"
+                            ? `${value.toFixed(2)} (Fixed)`
+                            : "Unknown type"
+                    : "Unknown value"
             )
         );
 
@@ -267,14 +267,21 @@ function resetDiscountForm() {
 
 // Edit discount
 function editDiscount(discount) {
+    if (discountOperationPending) return;
     document.getElementById("discountId").value =
         discount.discount_id;
 
     document.getElementById("productId").value =
         discount.product_id;
 
-    document.getElementById("discountPercentage").value =
-        discount.discount_percentage ?? "";
+    document.getElementById("discountType").value =
+        discount.discount_type ?? "";
+
+    document.getElementById("discountValue").value =
+        discount.discount_value ?? "";
+
+    document.getElementById("isActive").checked =
+        discount.is_active === true;
 
     document.getElementById("startDate").value =
         toInputDate(discount.start_date);
@@ -299,7 +306,21 @@ function editDiscount(discount) {
 async function saveDiscount(event) {
     event.preventDefault();
 
-    if (!checkAdminAccess()) return;
+    if (discountOperationPending || saveDiscountBtn.disabled) return;
+
+    discountOperationPending = true;
+
+    try {
+        await performSaveDiscount(event);
+    } finally {
+        discountOperationPending = false;
+    }
+}
+
+async function performSaveDiscount(event) {
+    event.preventDefault();
+
+    if (!(await verifyAdminAccess())) return;
 
     const id = document.getElementById("discountId").value;
 
@@ -308,9 +329,13 @@ async function saveDiscount(event) {
             document.getElementById("productId").value
         ),
 
-        discount_percentage: Number(
-            document.getElementById("discountPercentage").value
+        discount_type: document.getElementById("discountType").value,
+
+        discount_value: Number(
+            document.getElementById("discountValue").value
         ),
+
+        is_active: document.getElementById("isActive").checked,
 
         start_date: document.getElementById("startDate").value,
 
@@ -329,38 +354,42 @@ async function saveDiscount(event) {
         return;
     }
 
-    // Validate percentage
+    // Validate discount type and value
+    if (!["percentage", "fixed"].includes(discount.discount_type)) {
+        showStatus("Select a valid discount type.", "error");
+        return;
+    }
+
     if (
-        !Number.isFinite(discount.discount_percentage) ||
-        discount.discount_percentage <= 0 ||
-        discount.discount_percentage > 100
+        !Number.isFinite(discount.discount_value) ||
+        discount.discount_value <= 0 ||
+        discount.discount_value > 9999999999.99 ||
+        (
+            discount.discount_type === "percentage" &&
+            discount.discount_value > 100
+        )
+    ) {
+        showStatus("Enter a valid discount value.", "error");
+        return;
+    }
+
+    const start = new Date(discount.start_date);
+    const end = new Date(discount.end_date);
+
+    if (
+        !Number.isFinite(start.getTime()) ||
+        !Number.isFinite(end.getTime()) ||
+        end <= start
     ) {
         showStatus(
-            "Discount percentage must be greater than 0 and at most 100.",
+            "End date must be after the start date.",
             "error"
         );
-
         return;
     }
 
-    // Validate dates
-    if (!discount.start_date || !discount.end_date) {
-        showStatus(
-            "Start date and end date are required.",
-            "error"
-        );
-
-        return;
-    }
-
-    if (discount.end_date < discount.start_date) {
-        showStatus(
-            "End date cannot be before start date.",
-            "error"
-        );
-
-        return;
-    }
+    discount.start_date = start.toISOString();
+    discount.end_date = end.toISOString();
 
     saveDiscountBtn.disabled = true;
 
@@ -410,7 +439,19 @@ async function saveDiscount(event) {
 
 // Delete discount
 async function deleteDiscount(discount, button) {
-    if (!checkAdminAccess()) return;
+    if (discountOperationPending || button.disabled) return;
+
+    discountOperationPending = true;
+
+    try {
+        await performDeleteDiscount(discount, button);
+    } finally {
+        discountOperationPending = false;
+    }
+}
+
+async function performDeleteDiscount(discount, button) {
+    if (!(await verifyAdminAccess())) return;
 
     const confirmed = window.confirm(
         "Are you sure you want to delete this discount?"
@@ -463,7 +504,7 @@ async function deleteDiscount(discount, button) {
 
 // Initialize discount management
 document.addEventListener("DOMContentLoaded", async () => {
-    if (!checkAdminAccess()) return;
+    if (!(await verifyAdminAccess())) return;
 
     discountForm.addEventListener(
         "submit",

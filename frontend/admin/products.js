@@ -41,7 +41,7 @@ async function loadCategories() {
 
     categories.forEach(category => {
         const option = new Option(
-            category.name,
+            category.category_name ?? category.name ?? "Unnamed Category",
             category.category_id
         );
 
@@ -53,7 +53,7 @@ async function loadCategories() {
 async function loadProducts() {
     showTableMessage(
         productsTable,
-        6,
+        7,
         "Loading products..."
     );
 
@@ -69,7 +69,7 @@ async function loadProducts() {
 
         showTableMessage(
             productsTable,
-            6,
+            7,
             "Unable to load products."
         );
 
@@ -83,7 +83,7 @@ function getCategoryName(categoryId) {
         item => String(item.category_id) === String(categoryId)
     );
 
-    return category?.name || "—";
+    return category?.category_name ?? category?.name ?? "—";
 }
 
 // Render products
@@ -93,7 +93,7 @@ function renderProducts(items) {
     if (items.length === 0) {
         showTableMessage(
             productsTable,
-            6,
+            7,
             "No products found."
         );
 
@@ -104,7 +104,7 @@ function renderProducts(items) {
         const row = document.createElement("tr");
 
         row.appendChild(createCell(product.product_id));
-        row.appendChild(createCell(product.name));
+        row.appendChild(createCell(product.product_name ?? product.name ?? "Unnamed Product"));
 
         row.appendChild(
             createCell(getCategoryName(product.category_id))
@@ -122,6 +122,16 @@ function renderProducts(items) {
 
         row.appendChild(
             createCell(product.stock_quantity)
+        );
+
+        row.appendChild(
+            createCell(
+                product.is_active === true
+                    ? "Active"
+                    : product.is_active === false
+                        ? "Inactive"
+                        : "Unknown"
+            )
         );
 
         const actions = document.createElement("td");
@@ -161,7 +171,7 @@ function searchProducts() {
         .toLowerCase();
 
     const filteredProducts = products.filter(product =>
-        String(product.name || "")
+        String(product.product_name ?? product.name ?? "")
             .toLowerCase()
             .includes(query)
     );
@@ -189,7 +199,7 @@ function editProduct(product) {
         product.product_id;
 
     document.getElementById("productName").value =
-        product.name || "";
+        product.product_name ?? product.name ?? "";
 
     document.getElementById("categoryId").value =
         product.category_id ?? "";
@@ -203,8 +213,7 @@ function editProduct(product) {
     document.getElementById("description").value =
         product.description || "";
 
-    document.getElementById("imageUrl").value =
-        product.image_url || "";
+    document.getElementById("isActive").checked = product.is_active === true;
 
     document.getElementById("formTitle").textContent =
         "Edit Product";
@@ -223,12 +232,14 @@ function editProduct(product) {
 async function saveProduct(event) {
     event.preventDefault();
 
-    if (!checkAdminAccess()) return;
+    if (saveProductBtn.disabled) return;
+
+    if (!(await verifyAdminAccess())) return;
 
     const id = document.getElementById("productId").value;
 
     const product = {
-        name: document.getElementById("productName")
+        product_name: document.getElementById("productName")
             .value.trim(),
 
         category_id: Number(
@@ -246,12 +257,11 @@ async function saveProduct(event) {
         description: document.getElementById("description")
             .value.trim(),
 
-        image_url: document.getElementById("imageUrl")
-            .value.trim()
+        is_active: document.getElementById("isActive").checked
     };
 
     // Input validation
-    if (!product.name) {
+    if (!product.product_name) {
         showStatus("Product name is required.", "error");
         return;
     }
@@ -268,7 +278,7 @@ async function saveProduct(event) {
     }
 
     if (
-        !Number.isFinite(product.price) ||
+        document.getElementById("price").value.trim() === "" || !Number.isFinite(product.price) ||
         product.price < 0
     ) {
         showStatus("Enter a valid price.", "error");
@@ -276,8 +286,8 @@ async function saveProduct(event) {
     }
 
     if (
-        !Number.isInteger(product.stock_quantity) ||
-        product.stock_quantity < 0
+        document.getElementById("stock").value.trim() === "" || !Number.isSafeInteger(product.stock_quantity) ||
+        product.stock_quantity < 0 || product.stock_quantity > 2147483647
     ) {
         showStatus(
             "Enter a valid stock quantity.",
@@ -285,19 +295,6 @@ async function saveProduct(event) {
         );
 
         return;
-    }
-
-    if (product.image_url) {
-        try {
-            const url = new URL(product.image_url);
-
-            if (!["http:", "https:"].includes(url.protocol)) {
-                throw new Error("Invalid URL");
-            }
-        } catch {
-            showStatus("Enter a valid image URL.", "error");
-            return;
-        }
     }
 
     saveProductBtn.disabled = true;
@@ -346,10 +343,10 @@ async function saveProduct(event) {
 
 // Delete product
 async function deleteProduct(product, button) {
-    if (!checkAdminAccess()) return;
+    if (!(await verifyAdminAccess())) return;
 
     const confirmed = window.confirm(
-        `Are you sure you want to delete "${product.name}"?`
+        `Are you sure you want to delete "${product.product_name ?? product.name ?? product.product_id}"?`
     );
 
     if (!confirmed) return;
@@ -397,7 +394,7 @@ async function deleteProduct(product, button) {
 
 // Initialize product management
 document.addEventListener("DOMContentLoaded", async () => {
-    if (!checkAdminAccess()) return;
+    if (!(await verifyAdminAccess())) return;
 
     productForm.addEventListener("submit", saveProduct);
 
@@ -437,7 +434,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         showTableMessage(
             productsTable,
-            6,
+            7,
             "Product management data is unavailable."
         );
     }

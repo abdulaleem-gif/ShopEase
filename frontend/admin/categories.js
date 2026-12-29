@@ -5,6 +5,7 @@
 const CATEGORY_ENDPOINT = "/admin/categories";
 
 let categories = [];
+let categoryOperationPending = false;
 
 const categoryForm = document.getElementById("categoryForm");
 const categoriesTable = document.getElementById("categoriesTable");
@@ -68,7 +69,7 @@ function renderCategories(items) {
         );
 
         row.appendChild(
-            createCell(category.name)
+            createCell(category.category_name ?? category.name ?? "Unnamed Category")
         );
 
         row.appendChild(
@@ -109,12 +110,20 @@ function renderCategories(items) {
 
 // Search categories
 function searchCategories() {
+    if (categoryOperationPending) {
+        renderCategories(categories.filter(category =>
+            String(category.category_name ?? category.name ?? "")
+                .toLowerCase()
+                .includes(searchInput.value.trim().toLowerCase())
+        ));
+        return;
+    }
     const query = searchInput.value
         .trim()
         .toLowerCase();
 
     const filteredCategories = categories.filter(category =>
-        String(category.name || "")
+        String(category.category_name ?? category.name ?? "")
             .toLowerCase()
             .includes(query)
     );
@@ -138,11 +147,12 @@ function resetCategoryForm() {
 
 // Edit category
 function editCategory(category) {
+    if (categoryOperationPending) return;
     document.getElementById("categoryId").value =
         category.category_id;
 
     document.getElementById("categoryName").value =
-        category.name || "";
+        category.category_name ?? category.name ?? "";
 
     document.getElementById("categoryDescription").value =
         category.description || "";
@@ -164,12 +174,28 @@ function editCategory(category) {
 async function saveCategory(event) {
     event.preventDefault();
 
-    if (!checkAdminAccess()) return;
+    if (categoryOperationPending || saveCategoryBtn.disabled) {
+        return;
+    }
+
+    categoryOperationPending = true;
+
+    try {
+        await performSaveCategory(event);
+    } finally {
+        categoryOperationPending = false;
+    }
+}
+
+async function performSaveCategory(event) {
+    event.preventDefault();
+
+    if (!(await verifyAdminAccess())) return;
 
     const id = document.getElementById("categoryId").value;
 
     const category = {
-        name: document.getElementById("categoryName")
+        category_name: document.getElementById("categoryName")
             .value.trim(),
 
         description: document.getElementById("categoryDescription")
@@ -177,7 +203,7 @@ async function saveCategory(event) {
     };
 
     // Validate category name
-    if (!category.name) {
+    if (!category.category_name) {
         showStatus(
             "Category name is required.",
             "error"
@@ -234,10 +260,24 @@ async function saveCategory(event) {
 
 // Delete category
 async function deleteCategory(category, button) {
-    if (!checkAdminAccess()) return;
+    if (categoryOperationPending || button.disabled) {
+        return;
+    }
+
+    categoryOperationPending = true;
+
+    try {
+        await performDeleteCategory(category, button);
+    } finally {
+        categoryOperationPending = false;
+    }
+}
+
+async function performDeleteCategory(category, button) {
+    if (!(await verifyAdminAccess())) return;
 
     const confirmed = window.confirm(
-        `Are you sure you want to delete "${category.name}"?`
+        `Are you sure you want to delete "${category.category_name ?? category.name ?? category.category_id}"?`
     );
 
     if (!confirmed) return;
@@ -288,7 +328,7 @@ async function deleteCategory(category, button) {
 // Initialize category management
 document.addEventListener("DOMContentLoaded", async () => {
 
-    if (!checkAdminAccess()) return;
+    if (!(await verifyAdminAccess())) return;
 
     categoryForm.addEventListener(
         "submit",

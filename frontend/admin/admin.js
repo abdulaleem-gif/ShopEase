@@ -70,6 +70,85 @@ function checkAdminAccess() {
     return true;
 }
 
+// Verify administrator access with the backend
+let adminAccessRequest = null;
+
+async function verifyAdminAccess() {
+    if (!checkAdminAccess()) {
+        return false;
+    }
+
+    const token = getToken();
+
+    if (adminAccessRequest?.token === token) {
+        return adminAccessRequest.promise;
+    }
+
+    const promise = (async () => {
+        try {
+            const response = await fetch("/api/admin/access", {
+                method: "GET",
+                headers: {
+                    "Accept": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                cache: "no-store",
+                redirect: "error"
+            });
+
+            if (getToken() !== token) {
+                return false;
+            }
+
+            if (response.status === 401) {
+                clearSession();
+                redirectToLogin();
+                return false;
+            }
+
+            if (response.status === 403) {
+                clearSession();
+                window.location.replace("../index.html");
+                return false;
+            }
+
+            if (!response.ok) {
+                throw new Error("Unable to verify admin access.");
+            }
+
+            const data = await response.json();
+
+            if (data?.message !== "Admin access granted") {
+                throw new Error("Invalid authorization response.");
+            }
+
+            if (getToken() !== token) {
+                return false;
+            }
+
+            return checkAdminAccess();
+
+        } catch {
+            showStatus(
+                "Unable to verify administrator access. Please reload the page.",
+                "error"
+            );
+
+            return false;
+        }
+    })();
+
+    adminAccessRequest = { token, promise };
+
+    try {
+        return await promise;
+    } finally {
+        if (adminAccessRequest?.promise === promise) {
+            adminAccessRequest = null;
+        }
+    }
+}
+
 // Logout
 function logout() {
     clearSession();
@@ -105,19 +184,57 @@ async function apiRequest(endpoint, options = {}) {
         throw new Error("Session expired.");
     }
 
+    if (
+        typeof endpoint !== "string" ||
+        !endpoint.startsWith("/") ||
+        endpoint.startsWith("//")
+    ) {
+        throw new Error("Invalid API endpoint.");
+    }
+
+    const target = new URL(
+        `${API_BASE}${endpoint}`,
+        window.location.origin
+    );
+
+    if (
+        target.origin !== window.location.origin ||
+        !target.pathname.startsWith("/api/")
+    ) {
+        throw new Error("Untrusted API endpoint.");
+    }
+
     const headers = new Headers(options.headers || {});
 
     headers.set("Accept", "application/json");
     headers.set("Authorization", `Bearer ${token}`);
 
-    if (options.body && !(options.body instanceof FormData)) {
+    if (
+        options.body &&
+        !(options.body instanceof FormData) &&
+        !headers.has("Content-Type")
+    ) {
         headers.set("Content-Type", "application/json");
     }
 
-    const response = await fetch(`${API_BASE}${endpoint}`, {
-        ...options,
-        headers
-    });
+    let response;
+
+    try {
+        response = await fetch(target.href, {
+            ...options,
+            headers,
+            cache: "no-store",
+            redirect: "error"
+        });
+    } catch {
+        throw new Error(
+            "Unable to connect to the server. Please try again."
+        );
+    }
+
+    if (getToken() !== token) {
+        throw new Error("Session changed. Please reload the page.");
+    }
 
     if (response.status === 401) {
         clearSession();
@@ -133,14 +250,35 @@ async function apiRequest(endpoint, options = {}) {
         return null;
     }
 
-    const data = await response.json().catch(() => null);
+    let data = null;
+
+    const contentType =
+        response.headers.get("Content-Type") || "";
+
+    if (contentType.includes("application/json")) {
+        try {
+            data = await response.json();
+        } catch {
+            throw new Error("Invalid server response.");
+        }
+    }
+
+    if (getToken() !== token) {
+        throw new Error("Session changed. Please reload the page.");
+    }
 
     if (!response.ok) {
+        const message = data?.error || data?.message;
+
         throw new Error(
-            data?.message ||
-            data?.error ||
-            `Request failed (${response.status}).`
+            typeof message === "string"
+                ? message
+                : `Request failed (${response.status}).`
         );
+    }
+
+    if (data === null) {
+        throw new Error("Expected a JSON response.");
     }
 
     return data;
@@ -206,16 +344,33 @@ function setDashboardStat(id, value) {
 
 // Get record count
 function dashboardCount(data, records) {
-    const total = data?.total ?? data?.pagination?.total;
+    const total =
+        data?.total ??
+        data?.pagination?.total ??
+        data?.meta?.total;
+
+    if (total != null) {
+        const count = Number(total);
+
+        if (
+            total === "" ||
+            typeof total === "boolean" ||
+            !Number.isSafeInteger(count) ||
+            count < records.length
+        ) {
+            throw new Error("Invalid record count.");
+        }
+
+        return count;
+    }
 
     if (
-        total !== undefined &&
-        total !== null &&
-        total !== "" &&
-        Number.isInteger(Number(total)) &&
-        Number(total) >= records.length
+        data?.pagination ||
+        data?.meta?.pagination ||
+        data?.next ||
+        data?.hasMore === true
     ) {
-        return Number(total);
+        throw new Error("Total record count unavailable.");
     }
 
     return records.length;
@@ -223,24 +378,23 @@ function dashboardCount(data, records) {
 
 // Check active discounts
 function dashboardDiscountActive(discount) {
-    const today = new Date();
-
-    const localDate = [
-        today.getFullYear(),
-        String(today.getMonth() + 1).padStart(2, "0"),
-        String(today.getDate()).padStart(2, "0")
-    ].join("-");
-
-    const start = String(discount.start_date || "").slice(0, 10);
-    const end = String(discount.end_date || "").slice(0, 10);
-
-    const datePattern = /^\d{4}-\d{2}-\d{2}$/;
-
-    if (!datePattern.test(start) || !datePattern.test(end)) {
+    if (discount.is_active !== true) {
         return false;
     }
 
-    return start <= localDate && localDate <= end;
+    const now = Date.now();
+    const start = Date.parse(discount.start_date);
+    const end = Date.parse(discount.end_date);
+
+    if (
+        !Number.isFinite(start) ||
+        !Number.isFinite(end) ||
+        start > end
+    ) {
+        return false;
+    }
+
+    return start <= now && now <= end;
 }
 
 // Render recent orders
@@ -286,7 +440,7 @@ function renderDashboardOrders(orders) {
         row.appendChild(createCell(order.order_id));
         row.appendChild(createCell(customer));
         row.appendChild(createCell(total));
-        row.appendChild(createCell(order.status));
+        row.appendChild(createCell(order.order_status ?? order.status));
         row.appendChild(
             createCell(
                 formatDate(order.created_at || order.order_date)
@@ -359,7 +513,15 @@ async function loadDashboard() {
             }
 
             if (resource.key === "orders") {
-                renderDashboardOrders(records);
+                if (dashboardCount(data, records) > records.length) {
+                    showTableMessage(
+                        tableBody,
+                        5,
+                        "Recent orders unavailable: incomplete data."
+                    );
+                } else {
+                    renderDashboardOrders(records);
+                }
             }
         })
     );
@@ -400,8 +562,8 @@ async function loadDashboard() {
 }
 
 // Initialize admin pages
-document.addEventListener("DOMContentLoaded", () => {
-    if (!checkAdminAccess()) {
+document.addEventListener("DOMContentLoaded", async () => {
+    if (!(await verifyAdminAccess())) {
         return;
     }
 

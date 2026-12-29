@@ -128,15 +128,18 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="imageUrl">
-                        Image URL
+                    <label for="isActive">
+                        Product Status
                     </label>
 
-                    <input
-                        type="url"
-                        id="imageUrl"
-                        placeholder="https://example.com/image.jpg"
-                    >
+                    <label>
+                        <input
+                            type="checkbox"
+                            id="isActive"
+                            checked
+                        >
+                        Active Product
+                    </label>
                 </div>
 
                 <div class="quick-actions">
@@ -196,6 +199,7 @@
                             <th scope="col">Category</th>
                             <th scope="col">Price</th>
                             <th scope="col">Stock</th>
+                            <th scope="col">Status</th>
                             <th scope="col">Actions</th>
                         </tr>
                     </thead>
@@ -203,7 +207,7 @@
                     <tbody id="productsTable">
 
                         <tr>
-                            <td colspan="6">
+                            <td colspan="7">
                                 Product data is not loaded yet.
                             </td>
                         </tr>
