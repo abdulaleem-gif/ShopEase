@@ -103,3 +103,109 @@ Run the test suites:
 npm test
 npm run test:integration
 ```
+## Secure Admin Account Creation (KAN-35)
+
+### Overview
+
+ShopEase supports secure administrator account creation
+through a protected REST API and an initial bootstrap script.
+
+### Features
+
+- Secure creation of the first administrator.
+- Admin-only account creation endpoint.
+- Prevention of privilege escalation during registration.
+- Password hashing using bcrypt.
+- Duplicate email prevention.
+- Input validation.
+- Exclusion of password hashes from API responses.
+
+### Create the First Administrator
+
+Run the following commands from the backend directory
+using PowerShell.
+
+```powershell
+$env:ADMIN_NAME = "ShopEase Admin"
+$env:ADMIN_EMAIL = "admin@shopease.example"
+
+$password = Read-Host "Enter admin password" -AsSecureString
+
+try {
+    $env:ADMIN_PASSWORD = [System.Net.NetworkCredential]::new("", $password).Password
+    npm.cmd run admin:create
+} finally {
+    Remove-Item Env:ADMIN_PASSWORD -ErrorAction SilentlyContinue
+    Remove-Item Env:ADMIN_NAME
+    Remove-Item Env:ADMIN_EMAIL
+    Remove-Variable password
+}
+```
+
+The bootstrap script rejects account creation if an
+administrator already exists.
+
+Never commit administrator credentials to GitHub.
+
+### Admin Creation Endpoint
+
+| Method | Endpoint | Access |
+|--------|----------|--------|
+| POST | /api/admin/accounts | Admin only |
+
+### Request Headers
+
+```http
+Authorization: Bearer <admin_token>
+Content-Type: application/json
+```
+
+### Request Body
+
+```json
+{
+    "full_name": "New Admin",
+    "email": "admin2@example.com",
+    "password": "<unique-secure-password>"
+}
+```
+
+### Password Requirements
+
+- Minimum 15 characters.
+- Maximum 72 UTF-8 bytes.
+
+### HTTP Status Codes
+
+| Status | Description |
+|--------|-------------|
+| 201 | Admin created successfully |
+| 400 | Invalid input |
+| 401 | Authentication required |
+| 403 | Insufficient permissions |
+| 409 | Email already registered |
+
+### Software Engineering Principles
+
+- SRP: Separate controllers, services and repositories.
+- OCP: Reuse existing authorization middleware.
+- DRY: Share account creation and validation logic.
+- Dependency Injection: Pass the persistence function
+  to the shared account creation function.
+- Repository Pattern: Encapsulate database operations.
+
+### Automated Tests
+
+- 9 admin unit tests.
+- 8 admin integration tests.
+
+Run the test suites:
+
+```bash
+npm test
+npm run test:integration
+```
+
+Integration tests use the isolated shopease_test database
+and automatically remove temporary accounts.
+
