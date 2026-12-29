@@ -467,6 +467,11 @@ async function loadDashboard() {
             endpoint: "/categories",
             key: "categories",
             id: "totalCategories"
+        },
+        {
+            endpoint: "/discounts",
+            key: "discounts",
+            id: "activeDiscounts"
         }
     ];
 
@@ -477,7 +482,7 @@ async function loadDashboard() {
     showStatus("Loading dashboard data...");
 
     setDashboardStat("totalOrders", "N/A");
-    setDashboardStat("activeDiscounts", "N/A");
+
 
     showTableMessage(
         tableBody,
