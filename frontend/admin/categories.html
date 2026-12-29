@@ -1,0 +1,189 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Categories | ShopEase</title>
+
+    <link rel="stylesheet" href="admin.css">
+
+    <script src="admin.js" defer></script>
+    <script src="categories.js" defer></script>
+</head>
+
+<body>
+
+    <aside class="sidebar">
+
+        <h2>ShopEase</h2>
+
+        <p class="sidebar-subtitle">Admin Panel</p>
+
+        <nav aria-label="Admin navigation">
+
+            <a href="index.html">Dashboard</a>
+
+            <a href="products.html">Products</a>
+
+            <a href="categories.html" class="active">
+                Categories
+            </a>
+
+            <a href="discounts.html">Discounts</a>
+
+            <a href="orders.html">Orders</a>
+
+            <a href="../index.html">Back to Store</a>
+
+        </nav>
+
+        <button id="logoutBtn" class="logout-btn">
+            Logout
+        </button>
+
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div>
+                <h1>Category Management</h1>
+                <p>Manage product categories</p>
+            </div>
+
+            <div class="admin-profile">
+                <span id="adminName">Admin</span>
+            </div>
+
+        </header>
+
+        <div id="statusMessage" role="status" aria-live="polite">
+            Category data is not loaded yet.
+        </div>
+
+        <!-- Category Form -->
+
+        <section class="panel">
+
+            <h2 id="formTitle">Add New Category</h2>
+
+            <form id="categoryForm">
+
+                <input type="hidden" id="categoryId">
+
+                <div class="form-group">
+
+                    <label for="categoryName">
+                        Category Name
+                    </label>
+
+                    <input
+                        type="text"
+                        id="categoryName"
+                        placeholder="Enter category name"
+                        required
+                    >
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="categoryDescription">
+                        Description
+                    </label>
+
+                    <textarea
+                        id="categoryDescription"
+                        rows="4"
+                        placeholder="Enter category description"
+                    ></textarea>
+
+                </div>
+
+                <div class="quick-actions">
+
+                    <button
+                        type="submit"
+                        id="saveCategoryBtn"
+                        class="btn-primary"
+                        disabled
+                    >
+                        Save Category
+                    </button>
+
+                    <button
+                        type="button"
+                        id="cancelEditBtn"
+                        class="btn-delete"
+                        hidden
+                    >
+                        Cancel Edit
+                    </button>
+
+                </div>
+
+            </form>
+
+        </section>
+
+        <!-- Categories Table -->
+
+        <section class="panel">
+
+            <h2>All Categories</h2>
+
+            <div class="form-group">
+
+                <label for="searchInput">
+                    Search Categories
+                </label>
+
+                <input
+                    type="search"
+                    id="searchInput"
+                    placeholder="Search by category name..."
+                >
+
+            </div>
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+                            <th scope="col">ID</th>
+                            <th scope="col">Category Name</th>
+                            <th scope="col">Description</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="categoriesTable">
+
+                        <tr>
+                            <td colspan="4">
+                                Category data is not loaded yet.
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+        <footer>
+            <p>ShopEase Admin Dashboard</p>
+        </footer>
+
+    </main>
+
+</body>
+</html>
