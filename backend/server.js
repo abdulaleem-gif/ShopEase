@@ -1,4 +1,3 @@
-
 const prisma = require('./repositories/prismaClient');
 const authRoutes = require('./routes/authRoutes');
 const express = require('express');
@@ -17,6 +16,8 @@ function createServer() {
 
     // Health Check
     app.get('/api/health', healthController);
+
+    // API Routes
     app.use('/api/auth', authRoutes);
     app.use('/api/admin', adminAccessRoutes);
 
@@ -34,6 +35,7 @@ function createServer() {
         ['/', '/index.html', '/styles.css', '/api/health'],
         (req, res) => {
             res.set('Allow', 'GET, HEAD');
+
             res.status(405).json({
                 error: 'Method not allowed'
             });
@@ -47,15 +49,16 @@ function createServer() {
         });
     });
 
-    // Error Handling
+    // Secure Error Handling - KAN-39
     app.use((err, req, res, next) => {
         if (res.headersSent) {
             return next(err);
         }
 
-        console.error(err);
-
         const status = err.status || 500;
+
+        // Avoid logging sensitive request data
+        console.error('Request failed', { status });
 
         res.status(status).json({
             error: status >= 500
