@@ -8,8 +8,8 @@
 | Course | Software Engineering Lab |
 | Phase | Phase 2 |
 | Jira Task | KAN-38 |
-| Version | 1.0 - Working Draft |
-| Last Updated | 2026-12-28 |
+| Version | 1.1 - Working Draft |
+| Last Updated | 2026-12-29 |
 | Repository Baseline | 27ecfe4 |
 | Status | In Progress |
 
@@ -76,11 +76,14 @@ These items are tracked separately because their complete requirement specificat
 |---|---|---|
 | Category management | KAN-17, KAN-27 | Partial |
 | Product search and filtering | KAN-36, KAN-26 | Partial |
-| Secure admin account creation | KAN-35 | Unverified |
-| Admin product ownership rules | KAN-37 | Unverified |
+| Secure admin account creation | KAN-35 | Branch Only - PR #15 Open; commit 7e8f4bf |
+| Admin product ownership rules | KAN-37 | Planned: PT-20, PT-21, PT-22, PT-23 |
 | Customer frontend | KAN-26 | Branch Only |
 | Admin dashboard | KAN-27 | Branch Only |
 | REST API integration | KAN-28 | Pending |
+| Simulated payment processing | KAN-33 | Planned: PT-18, PT-19, PT-26 |
+| Repository pattern | KAN-24 | Branch Only - commit 0a9ebf7 |
+| Singleton pattern | KAN-25 | Branch Only - commit 450c643 |
 
 ## 7. Non-Functional Requirements Traceability
 
@@ -96,7 +99,7 @@ The following are provisional quality and technical verification areas derived f
 | NFR-06 | Maintainability | KAN-39 | Layered architecture documentation | Review pending |
 | NFR-07 | Automated testability | KAN-30, KAN-31 | Unit and integration tests | Partial coverage |
 | NFR-08 | Usability and accessibility | KAN-26, KAN-27, KAN-39 | Customer and admin frontend branches | Verification pending |
-| NFR-09 | Performance | KAN-39 | No approved threshold or benchmark available | Unverified |
+| NFR-09 | Product search latency - SRS NF01 | KAN-36, KAN-39 | Required response time: 2 seconds | Pending search API verification |
 | NFR-10 | Secure configuration | KAN-32, KAN-39 | Environment configuration and Git exclusions | Partial verification |
 | NFR-11 | Safe error handling | KAN-31, KAN-39 | Malformed JSON integration test | Security gap identified |
 
@@ -121,7 +124,7 @@ All files listed above are present in the repository baseline.
 
 The baseline contains 36 named tests: 18 unit tests, 17 integration tests and one server test.
 
-The presence of a test does not establish that it passes on the current baseline. A fresh execution is required.
+All 36 available baseline tests passed in the recorded local execution. See the baseline verification section.
 
 ## 9. Planned Test Cases
 
@@ -146,6 +149,15 @@ The following test cases are planned and must not be reported as passed until im
 | PT-15 | Update approved order delivery status | Valid transition succeeds |
 | PT-16 | Attempt invalid order state transition | Invalid transition is rejected |
 | PT-17 | Browse available products | Database-backed products are displayed |
+| PT-18 | Process valid simulated payment | Expected payment result is recorded |
+| PT-19 | Reject invalid simulated payment | Request is safely rejected |
+| PT-20 | Admin updates an owned product | Authorized update succeeds |
+| PT-21 | Admin updates another admin product | Unauthorized update is rejected |
+| PT-22 | Admin deletes another admin product | Unauthorized deletion is rejected |
+| PT-23 | Customer attempts protected product modification | Access is denied |
+| PT-24 | Verify product search latency | Response meets NF01 two-second target |
+| PT-25 | Verify secure admin bootstrap | Admin creation follows approved security rules |
+| PT-26 | Verify safe simulated payment handling | Sensitive payment data is not exposed |
 
 ## 10. KAN-34 Registration Implementation Evidence
 
@@ -175,7 +187,7 @@ The following test cases are planned and must not be reported as passed until im
 - Duplicate email rejection.
 - Database persistence.
 
-Registration unit and integration tests exist in the merged repository. Earlier local executions passed. Current baseline verification must be recorded separately.
+Registration unit and integration tests passed on baseline 27ecfe4.
 
 ## 11. Merged Pull Request Evidence
 
@@ -197,8 +209,12 @@ Repository: https://github.com/abdulaleem-gif/ShopEase
 |---|---|---|
 | KAN-26 | feature/KAN-26-customer-frontend | PR #7 |
 | KAN-27 | feature/KAN-27-admin-dashboard | PR #8 |
-| KAN-30 | feature/KAN-30-unit-tests | 30/30 tests passed in earlier local branch execution |
-| KAN-31 | feature/KAN-31-integration-tests | Commit 2f3e0d0; 15/15 integration tests passed in earlier local branch execution |
+| KAN-30 | feature/KAN-30-unit-tests | PR #11 - Ready for Review; 39/39 tests passed; commit 70610e7 |
+| KAN-31 | feature/KAN-31-integration-tests | Ready for Review; 23/23 integration tests and 19/19 unit and server tests passed; commit 0676ba3 |
+| KAN-35 | feature/KAN-35-secure-admin-creation | PR #15 (Open); commit 7e8f4bf; secure admin bootstrap and protected POST /api/admin/accounts; 9 unit and 8 integration tests added; merge and test results unverified |
+| KAN-24 | feature/KAN-24-repository-pattern | Commit 0a9ebf7; architecture boundaries |
+| KAN-25 | feature/KAN-25-singleton-pattern | Commit 450c643; singleton documentation and graceful shutdown |
+| KAN-39 | feature/KAN-39-verify-nfr | PR #14; commit 8bb2f8d; 37/37 automated tests passed locally |
 
 These results relate to separate feature branches and must not be combined into a single current-baseline test result.
 
@@ -211,11 +227,13 @@ These results relate to separate feature branches and must not be combined into 
 | GAP-03 | Customer and admin API integration is incomplete | KAN-28 | Integrate and verify actual REST endpoints |
 | GAP-04 | Business feature test coverage is incomplete | KAN-30, KAN-31 | Complete feature-specific tests |
 | GAP-05 | Order state definitions require reconciliation | KAN-21, KAN-27 | Compare implementation with Phase 2 state models |
-| GAP-06 | Sensitive request bodies may appear in error logs | KAN-31, KAN-39 | Sanitize server error logging and retest |
-| GAP-07 | Non-functional acceptance thresholds are unavailable | KAN-39 | Obtain approved quality requirements |
+| GAP-06 | Sensitive request bodies may appear in error logs | KAN-31, KAN-39 | Fix verified on KAN-39 branch; merge pending |
+| GAP-07 | NF01 target is known; remaining SRS thresholds require confirmation | KAN-39 | Obtain approved quality requirements |
 | GAP-08 | Docker verification by all team members is outstanding | KAN-32 | Record team verification |
 | GAP-09 | Product ownership enforcement is unverified | KAN-37 | Verify server-side ownership rules |
 | GAP-10 | Current merged baseline tests | KAN-30, KAN-31 | Resolved for baseline 27ecfe4 |
+| GAP-11 | Simulated payment verification outstanding | KAN-33, KAN-39 | Confirm payment requirements and execute PT-18, PT-19 and PT-26 |
+| GAP-12 | Secure admin creation not merged | KAN-35 | PR #15 confirmed open; verify test results and merge status |
 
 ## 14. RTM Maintenance Process
 
@@ -241,12 +259,7 @@ These results relate to separate feature branches and must not be combined into 
 - [ ] Team review completed.
 - [ ] Final RTM approved for assessment.
 
-## 16. Conclusion
-
-This working RTM establishes traceability between the available Phase 2 use cases, Jira tickets, repository implementation, and existing automated tests.
-
-Final acceptance requires the approved SRS, verification of remaining features, current baseline test results, and team review.
-## 17. Current Baseline Verification Results
+## 16. Current Baseline Verification Results
 
 Verification Date: 2026-12-28
 
@@ -302,3 +315,23 @@ npm run test:integration
 Current baseline verification is complete for the available automated tests.
 
 These results do not establish full system coverage. Remaining business features, frontend integration, non-functional acceptance criteria, official SRS identifiers, and team approval remain outstanding.
+
+## 17. Conclusion
+
+The RTM records available requirements, Jira mappings,
+implementation evidence and automated test results.
+
+All 36 available baseline tests passed. Additional branch
+results are documented separately and are not merged results.
+
+Payment and product ownership test cases remain planned.
+Their exact acceptance criteria require confirmation.
+
+NF01 requires a two-second product search response time,
+but search performance verification remains pending.
+
+Official SRS identifiers, remaining business features,
+integration testing and team approval are outstanding.
+
+KAN-38 remains In Progress until final traceability
+and team verification are completed.
