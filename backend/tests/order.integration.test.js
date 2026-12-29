@@ -1,0 +1,516 @@
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { randomUUID } = require('node:crypto');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+
+// Protect the main database
+if (
+    !process.env.DATABASE_URL ||
+    new URL(process.env.DATABASE_URL).pathname !== '/shopease_test'
+) {
+    throw new Error('Only the test database is allowed');
+}
+
+const { createServer } = require('../server');
+const prisma = require('../repositories/prismaClient');
+
+let server;
+let baseURL;
+let fixtures;
+
+let customerToken;
+let adminToken;
+
+const uniqueId = randomUUID();
+
+before(async () => {
+
+    await prisma.$connect();
+
+    server = createServer();
+
+    await new Promise((resolve, reject) => {
+        server.once('error', reject);
+        server.listen(0, '127.0.0.1', resolve);
+    });
+
+    baseURL = `http://127.0.0.1:${server.address().port}`;
+
+    const password_hash = await bcrypt.hash(randomUUID(), 12);
+
+    fixtures = await prisma.$transaction(async (tx) => {
+
+        async function createUser(name, role) {
+            return tx.users.create({
+                data: {
+                    full_name: name,
+                    email: `${name}-${uniqueId}@example.com`,
+                    password_hash,
+                    role
+                }
+            });
+        }
+
+        const customer = await createUser('Customer1', 'customer');
+        const otherCustomer = await createUser('Customer2', 'customer');
+        const admin = await createUser('Admin', 'admin');
+
+        const category = await tx.categories.create({
+            data: {
+                category_name: `Test-${uniqueId}`
+            }
+        });
+
+        const product = await tx.products.create({
+            data: {
+                category_id: category.category_id,
+                product_name: 'Order Test Product',
+                price: '50.00',
+                stock_quantity: 10
+            }
+        });
+
+        async function createOrder(customer_id) {
+            return tx.orders.create({
+                data: {
+                    customer_id,
+                    total_amount: '100.00',
+                    order_status: 'pending',
+                    order_items: {
+                        create: {
+                            product_id: product.product_id,
+                            quantity: 2,
+                            unit_price: '50.00'
+                        }
+                    }
+                }
+            });
+        }
+
+        const order = await createOrder(customer.user_id);
+
+        const otherOrder = await createOrder(
+            otherCustomer.user_id
+        );
+
+        return {
+            customer,
+            otherCustomer,
+            admin,
+            category,
+            product,
+            order,
+            otherOrder
+        };
+    });
+
+    customerToken = createToken(fixtures.customer);
+    adminToken = createToken(fixtures.admin);
+});
+
+function createToken(user) {
+    return jwt.sign(
+        { role: user.role },
+        process.env.JWT_SECRET,
+        {
+            algorithm: 'HS256',
+            subject: String(user.user_id),
+            issuer: 'shopease',
+            audience: 'shopease-api',
+            expiresIn: '1h'
+        }
+    );
+}
+
+async function getRequest(path, token) {
+
+    const response = await fetch(`${baseURL}${path}`, {
+        headers: token
+            ? { Authorization: `Bearer ${token}` }
+            : {}
+    });
+
+    return {
+        status: response.status,
+        body: await response.json()
+    };
+}
+
+// Test 1
+test('Reject orders access without token', async () => {
+
+    const result = await getRequest('/api/orders');
+
+    assert.equal(result.status, 401);
+});
+
+// Test 2
+test('Customer can view only own orders', async () => {
+
+    const result = await getRequest(
+        '/api/orders',
+        customerToken
+    );
+
+    assert.equal(result.status, 200);
+    assert.equal(result.body.orders.length, 1);
+
+    assert.equal(
+        result.body.orders[0].order_id,
+        fixtures.order.order_id
+    );
+});
+
+// Test 3
+test('Customer can view own order details', async () => {
+
+    const result = await getRequest(
+        `/api/orders/${fixtures.order.order_id}`,
+        customerToken
+    );
+
+    assert.equal(result.status, 200);
+
+    assert.equal(
+        result.body.order.order_id,
+        fixtures.order.order_id
+    );
+
+    assert.equal(
+        result.body.order.order_items[0].quantity,
+        2
+    );
+});
+
+// Test 4
+test('Reject access to another customer order', async () => {
+
+    const result = await getRequest(
+        `/api/orders/${fixtures.otherOrder.order_id}`,
+        customerToken
+    );
+
+    assert.equal(result.status, 404);
+});
+
+// Test 5
+test('Reject invalid order ID through API', async () => {
+
+    const result = await getRequest(
+        '/api/orders/abc',
+        customerToken
+    );
+
+    assert.equal(result.status, 400);
+});
+
+// Test 6
+test('Reject admin access to customer order route', async () => {
+
+    const result = await getRequest(
+        '/api/orders',
+        adminToken
+    );
+
+    assert.equal(result.status, 403);
+});
+
+async function postOrder(token) {
+
+    const response = await fetch(`${baseURL}/api/orders`, {
+        method: 'POST',
+        headers: token
+            ? { Authorization: `Bearer ${token}` }
+            : {}
+    });
+
+    return {
+        status: response.status,
+        body: await response.json()
+    };
+}
+
+test('Reject checkout with empty cart', async () => {
+
+    const result = await postOrder(customerToken);
+
+    assert.equal(result.status, 400);
+    assert.equal(result.body.error, 'Cart is empty');
+});
+
+test('Create order with discount and clear cart', async (t) => {
+
+    const customerId = fixtures.customer.user_id;
+    const productId = fixtures.product.product_id;
+
+    // Clean up checkout test data
+    cleanupCheckout(t);
+
+    // Create a 20% discount
+    await prisma.discounts.create({
+        data: {
+            product_id: productId,
+            discount_type: 'percentage',
+            discount_value: '20.00',
+            start_date: new Date(Date.now() - 60000),
+            end_date: new Date(Date.now() + 3600000),
+            is_active: true
+        }
+    });
+
+    // Create a cart with two units
+    await prisma.carts.create({
+        data: {
+            customer_id: customerId,
+            cart_items: {
+                create: {
+                    product_id: productId,
+                    quantity: 2
+                }
+            }
+        }
+    });
+
+    const beforeCheckout = await prisma.products.findUnique({
+        where: { product_id: productId }
+    });
+
+    // Submit the order
+    const result = await postOrder(customerToken);
+
+    assert.equal(result.status, 201);
+
+    const order = result.body.order;
+
+    assert.equal(order.customer_id, customerId);
+    assert.equal(order.order_status, 'pending');
+    assert.equal(Number(order.total_amount), 80);
+    assert.equal(order.order_items.length, 1);
+    assert.equal(order.order_items[0].quantity, 2);
+    assert.equal(Number(order.order_items[0].unit_price), 40);
+
+    // Verify persistence
+    const savedOrder = await prisma.orders.findUnique({
+        where: { order_id: order.order_id }
+    });
+
+    assert.ok(savedOrder);
+    assert.equal(Number(savedOrder.total_amount), 80);
+
+    // Verify cart is empty
+    const cart = await prisma.carts.findUnique({
+        where: { customer_id: customerId },
+        include: { cart_items: true }
+    });
+
+    assert.equal(cart.cart_items.length, 0);
+
+    // Verify inventory was not deducted twice
+    const afterCheckout = await prisma.products.findUnique({
+        where: { product_id: productId }
+    });
+
+    assert.equal(
+        afterCheckout.stock_quantity,
+        beforeCheckout.stock_quantity
+    );
+});
+
+function cleanupCheckout(t) {
+
+    const customerId = fixtures.customer.user_id;
+    const productId = fixtures.product.product_id;
+
+    t.after(async () => {
+
+        await prisma.$transaction(async (tx) => {
+
+            const orders = await tx.orders.findMany({
+                where: {
+                    customer_id: customerId,
+                    order_id: {
+                        not: fixtures.order.order_id
+                    }
+                },
+                select: { order_id: true }
+            });
+
+            const orderIds = orders.map(order => order.order_id);
+
+            await tx.order_items.deleteMany({
+                where: {
+                    order_id: { in: orderIds }
+                }
+            });
+
+            await tx.orders.deleteMany({
+                where: {
+                    order_id: { in: orderIds }
+                }
+            });
+
+            await tx.carts.deleteMany({
+                where: { customer_id: customerId }
+            });
+
+            await tx.discounts.deleteMany({
+                where: { product_id: productId }
+            });
+
+            await tx.products.update({
+                where: { product_id: productId },
+                data: { is_active: true }
+            });
+        });
+    });
+}
+
+test('Reject unavailable product during checkout', async (t) => {
+
+    cleanupCheckout(t);
+
+    const customerId = fixtures.customer.user_id;
+    const productId = fixtures.product.product_id;
+
+    await prisma.products.update({
+        where: { product_id: productId },
+        data: { is_active: false }
+    });
+
+    await prisma.carts.create({
+        data: {
+            customer_id: customerId,
+            cart_items: {
+                create: {
+                    product_id: productId,
+                    quantity: 2
+                }
+            }
+        }
+    });
+
+    const result = await postOrder(customerToken);
+
+    assert.equal(result.status, 409);
+    assert.equal(result.body.error, 'Product is unavailable');
+
+    const cart = await prisma.carts.findUnique({
+        where: { customer_id: customerId },
+        include: { cart_items: true }
+    });
+
+    assert.equal(cart.cart_items.length, 1);
+    assert.equal(cart.cart_items[0].quantity, 2);
+
+    const orderCount = await prisma.orders.count({
+        where: { customer_id: customerId }
+    });
+
+    assert.equal(orderCount, 1);
+});
+
+
+test('Prevent duplicate concurrent checkout', async (t) => {
+
+    cleanupCheckout(t);
+
+    const customerId = fixtures.customer.user_id;
+    const productId = fixtures.product.product_id;
+
+    await prisma.carts.create({
+        data: {
+            customer_id: customerId,
+            cart_items: {
+                create: {
+                    product_id: productId,
+                    quantity: 2
+                }
+            }
+        }
+    });
+
+    const results = await Promise.all([
+        postOrder(customerToken),
+        postOrder(customerToken)
+    ]);
+
+    const successful = results.filter(
+        result => result.status === 201
+    );
+
+    const rejected = results.filter(
+        result => [400, 409].includes(result.status)
+    );
+
+    assert.equal(successful.length, 1);
+    assert.equal(rejected.length, 1);
+
+    const orderCount = await prisma.orders.count({
+        where: { customer_id: customerId }
+    });
+
+    assert.equal(orderCount, 2);
+});
+
+
+
+after(async () => {
+
+    try {
+        if (server?.listening) {
+            await new Promise(resolve => server.close(resolve));
+        }
+
+        if (fixtures) {
+
+            const orderIds = [
+                fixtures.order.order_id,
+                fixtures.otherOrder.order_id
+            ];
+
+            await prisma.$transaction([
+
+                prisma.order_items.deleteMany({
+                    where: {
+                        order_id: { in: orderIds }
+                    }
+                }),
+
+                prisma.orders.deleteMany({
+                    where: {
+                        order_id: { in: orderIds }
+                    }
+                }),
+
+                prisma.products.delete({
+                    where: {
+                        product_id: fixtures.product.product_id
+                    }
+                }),
+
+                prisma.categories.delete({
+                    where: {
+                        category_id: fixtures.category.category_id
+                    }
+                }),
+
+                prisma.users.deleteMany({
+                    where: {
+                        user_id: {
+                            in: [
+                                fixtures.customer.user_id,
+                                fixtures.otherCustomer.user_id,
+                                fixtures.admin.user_id
+                            ]
+                        }
+                    }
+                })
+            ]);
+        }
+
+    } finally {
+        await prisma.$disconnect();
+    }
+});
+

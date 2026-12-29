@@ -1,5 +1,6 @@
 
 const authRoutes = require('./routes/authRoutes');
+const orderRoutes = require('./routes/orderRoutes');
 const express = require('express');
 const http = require('node:http');
 const path = require('node:path');
@@ -18,6 +19,7 @@ function createServer() {
     app.get('/api/health', healthController);
     app.use('/api/auth', authRoutes);
     app.use('/api/admin', adminAccessRoutes);
+    app.use('/api/orders', orderRoutes);
 
     // Front-End
     app.get(['/', '/index.html'], (req, res) => {
