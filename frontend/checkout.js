@@ -171,7 +171,7 @@ async function loadCheckout() {
         checkoutMessage.textContent = unavailable
             ? 'Some products are unavailable. Please update your cart.'
             : !ORDER_API_AVAILABLE
-                ? 'Order placement is not available yet.'
+                ? 'Order placement is temporarily disabled pending inventory verification.'
                 : '';
 
         checkoutMessage.className =
@@ -377,61 +377,7 @@ checkoutForm.addEventListener(
 
         }
 
-        if (!checkoutForm.reportValidity()) {
-            return;
-        }
-
-        const formData = new FormData(checkoutForm);
-
-        const orderData = {
-
-            full_name: String(
-                formData.get('full_name') || ''
-            ).trim(),
-
-            email: String(
-                formData.get('email') || ''
-            ).trim(),
-
-            phone: String(
-                formData.get('phone') || ''
-            ).trim(),
-
-            city: String(
-                formData.get('city') || ''
-            ).trim(),
-
-            shipping_address: String(
-                formData.get('shipping_address') || ''
-            ).trim(),
-
-            notes: String(
-                formData.get('notes') || ''
-            ).trim(),
-
-            payment_method:
-                formData.get('payment_method')
-
-        };
-
-        if (
-            !orderData.full_name ||
-            !orderData.email ||
-            !orderData.phone ||
-            !orderData.city ||
-            !orderData.shipping_address ||
-            orderData.payment_method !== 'cash_on_delivery'
-        ) {
-
-            checkoutMessage.textContent =
-                'Please complete all required fields.';
-
-            checkoutMessage.className =
-                'error-message';
-
-            return;
-
-        }
+        const orderData = {};
 
         submitting = true;
 
@@ -480,7 +426,7 @@ checkoutForm.addEventListener(
             }
 
             document.getElementById('order-number')
-                .textContent = 'Order #' + orderId;
+                .textContent = 'Order #' + orderId + ' | Total: ' + '$' + Number(order.total_amount).toFixed(2);
 
             checkoutForm.reset();
 

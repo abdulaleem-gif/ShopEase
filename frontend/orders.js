@@ -313,7 +313,7 @@ function createOrderCard(order) {
     const allowedStatuses = [
 
         'pending',
-        'processing',
+        'confirmed',
         'shipped',
         'delivered',
         'cancelled'
@@ -356,12 +356,63 @@ function createOrderCard(order) {
 
     } else {
 
-        const message = document.createElement('p');
+        const detailsButton = document.createElement('button');
 
-        message.textContent =
-            'Order item details are unavailable.';
+        detailsButton.type = 'button';
+        detailsButton.className = 'product-button';
+        detailsButton.textContent = 'View Order Details';
 
-        itemsContainer.appendChild(message);
+        detailsButton.addEventListener('click', async () => {
+            const token = ShopEaseAuth.getToken();
+
+            if (!token) {
+                showLoginState();
+                return;
+            }
+
+            detailsButton.disabled = true;
+            detailsButton.textContent = 'Loading...';
+
+            try {
+                const data = await ShopEaseAPI.get(
+                    `${API_URL}/${encodeURIComponent(orderId)}`,
+                    { auth: true }
+                );
+
+                if (ShopEaseAuth.getToken() !== token) {
+                    return;
+                }
+
+                const details = data?.order;
+
+                if (!Array.isArray(details?.order_items)) {
+                    throw new Error('Invalid order details.');
+                }
+
+                itemsContainer.replaceChildren();
+
+                details.order_items.forEach(item => {
+                    itemsContainer.appendChild(
+                        createOrderItem(item)
+                    );
+                });
+
+                if (details.order_items.length === 0) {
+                    itemsContainer.textContent = 'No order items.';
+                }
+
+            } catch (error) {
+                if (error.status === 401) {
+                    showLoginState();
+                    return;
+                }
+
+                detailsButton.textContent = 'Retry Order Details';
+                detailsButton.disabled = false;
+            }
+        });
+
+        itemsContainer.appendChild(detailsButton);
 
     }
 
