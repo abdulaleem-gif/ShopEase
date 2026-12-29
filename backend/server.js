@@ -7,6 +7,7 @@ const healthController = require('./controllers/healthController');
 
 // API Routes
 const authRoutes = require('./routes/authRoutes');
+const orderRoutes = require('./routes/orderRoutes');
 const adminAccessRoutes = require('./routes/adminAccessRoutes');
 const categoryRoutes = require('./routes/categoryRoutes');
 const productRoutes = require('./routes/productRoutes');
@@ -28,6 +29,7 @@ function createServer() {
 
     app.use('/api/auth', authRoutes);
     app.use('/api/admin', adminAccessRoutes);
+    app.use('/api/orders', orderRoutes);
     app.use('/api/categories', categoryRoutes);
     app.use('/api/products', productRoutes);
     app.use('/api/cart', cartRoutes);
