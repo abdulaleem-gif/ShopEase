@@ -395,6 +395,83 @@ All 37 automated tests passed after synchronization with main. All 300 requests 
 
 A sensitive data logging vulnerability was identified, corrected, and covered by an automated regression test.
 
-Product search performance, payment security, and production-level reliability remain unverified.
+At the original baseline, product search performance, payment security, and production-level reliability remained unverified. See Section 15 for updated evidence.
 
 KAN-39 should remain in progress until the outstanding acceptance criteria are verified and the results are reviewed by the team.
+
+## 15. KAN-28 Integration Baseline Verification
+
+Verification date: 2026-12-30.
+
+Application baseline: 316e7f7.
+
+Branch: feature/KAN-28-rest-api-integration.
+
+### Automated Test Results
+
+| Test Category | Total | Passed | Failed |
+|---|---:|---:|---:|
+| Unit and Server Tests | 135 | 135 | 0 |
+| Integration Tests | 44 | 44 | 0 |
+| Total | 179 | 179 | 0 |
+
+- Pass rate: 100%.
+- Skipped tests: 0.
+- Cancelled tests: 0.
+- Unit and server duration: 5626.6405 ms.
+- Integration duration: 9328.151 ms.
+
+### NF01 Product Search Performance
+
+Status: Passed under tested local conditions.
+
+| Metric | Result |
+|---|---:|
+| Active Product Dataset | 3 |
+| Total Search Requests | 100 |
+| Successful Requests | 100 |
+| Failed Requests | 0 |
+| Requests Above 2000 ms | 0 |
+| Minimum Response Time | 3.48 ms |
+| Average Response Time | 4.42 ms |
+| Maximum Response Time | 8.64 ms |
+| P95 Response Time | 7.51 ms |
+| P99 Response Time | 8.60 ms |
+| Required Threshold | 2000 ms |
+
+Test environment:
+
+- Windows local development environment.
+- Docker Compose backend.
+- PostgreSQL database.
+- HTTP requests through 127.0.0.1:3000.
+- 100 sequential search requests.
+- Five search query variations.
+- Response measurement includes JSON parsing.
+
+Reproduce from the repository root after the backend is ready:
+
+    node backend/scripts/verify-search-performance.js
+
+The initial attempt failed before backend readiness was
+confirmed. After successful health and product API checks,
+the repeated execution passed all 100 requests.
+
+The measured search response times satisfy the NF01
+threshold under these limited local test conditions.
+
+This test does not establish performance under concurrent
+load, large datasets, or production conditions.
+
+### Remaining Verification
+
+- Representative large-dataset search performance.
+- Concurrent user performance.
+- Complete simulated payment security verification.
+- Product ownership enforcement.
+- Inventory consistency during checkout.
+- Production reliability.
+- Team review and final acceptance.
+
+The historical results above remain valid for their
+original repository baselines.
