@@ -208,4 +208,3 @@ npm run test:integration
 
 Integration tests use the isolated shopease_test database
 and automatically remove temporary accounts.
-
