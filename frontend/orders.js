@@ -426,27 +426,33 @@ function createOrderCard(order) {
 
     payment.className = 'order-payment';
 
-    const paymentMethod =
-        document.createElement('p');
+    const paymentData = Array.isArray(order.payments)
+        ? order.payments[0]
+        : order.payments ?? order.payment;
+
+    const paymentMethod = document.createElement('p');
+
+    const method = paymentData?.payment_method
+        ?? order.payment_method;
+
+    const methodLabels = {
+        cash_on_delivery: 'Cash on Delivery',
+        credit_card: 'Credit Card (Simulated)'
+    };
 
     paymentMethod.textContent =
         'Payment Method: ' +
-        (
-            order.payment_method ??
-            order.payment?.payment_method ??
-            'Unavailable'
-        );
+        (methodLabels[method] ?? method ?? 'Unavailable');
 
-    const paymentStatus =
-        document.createElement('p');
+    const paymentStatus = document.createElement('p');
+
+    const currentPaymentStatus =
+        paymentData?.payment_status ??
+        order.payment_status ??
+        'Unavailable';
 
     paymentStatus.textContent =
-        'Payment Status: ' +
-        (
-            order.payment_status ??
-            order.payment?.status ??
-            'Unavailable'
-        );
+        'Payment Status: ' + currentPaymentStatus;
 
     payment.append(
         paymentMethod,

@@ -43,12 +43,14 @@
 
         const session = ShopEaseAuth.getSession();
 
-        writeReview.hidden = !session;
+        const isCustomer = session?.user?.role === 'customer';
+
+        writeReview.hidden = !isCustomer;
 
         loginState.hidden = Boolean(session);
 
         submitButton.disabled =
-            !session || submitting || submitted;
+            !isCustomer || submitting || submitted;
 
     }
 
@@ -147,7 +149,7 @@
 
             }
 
-            renderReviews(reviews);
+            renderReviews(reviews, data);
 
         } catch (error) {
 
@@ -178,7 +180,7 @@
     // Render Reviews
     // ==============================
 
-    function renderReviews(reviews) {
+    function renderReviews(reviews, summary) {
 
         reviewsList.replaceChildren();
 
@@ -198,7 +200,7 @@
 
         document.getElementById('reviews-count')
             .textContent =
-                `${validReviews.length} review(s)`;
+                `${summary?.total_reviews ?? validReviews.length} review(s)`;
 
         if (validReviews.length === 0) {
 
@@ -225,7 +227,7 @@
         );
 
         const average =
-            totalRating / validReviews.length;
+            Number(summary?.average_rating ?? (totalRating / validReviews.length));
 
         document.getElementById('average-rating')
             .textContent =
@@ -266,6 +268,7 @@
         author.className = 'review-author';
 
         author.textContent =
+            review.customer_name ??
             review.user?.full_name ??
             review.users?.full_name ??
             review.full_name ??
@@ -326,7 +329,7 @@
 
             const session = ShopEaseAuth.getSession();
 
-            if (!session) {
+            if (!session || session.user?.role !== 'customer') {
 
                 updateReviewForm();
 
