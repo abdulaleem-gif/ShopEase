@@ -5,6 +5,7 @@ const path = require('node:path');
 const healthController = require('./controllers/healthController');
 const adminAccessRoutes = require('./routes/adminAccessRoutes');
 const categoryRoutes = require('./routes/categoryRoutes');
+const productRoutes = require('./routes/productRoutes');
 
 function createServer() {
     const app = express();
@@ -21,6 +22,9 @@ function createServer() {
 
     // Categories API
     app.use('/api/categories', categoryRoutes);
+
+    // Products API
+    app.use('/api/products', productRoutes);
 
     // Front-End
     app.get(['/', '/index.html'], (req, res) => {
