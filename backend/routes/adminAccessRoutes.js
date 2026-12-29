@@ -4,6 +4,8 @@ const { authenticate } = require('../middlewares/authMiddleware');
 
 const { authorizeRoles } = require('../middlewares/roleMiddleware');
 
+const adminController = require('../controllers/adminController');
+
 const router = express.Router();
 
 router.get(
@@ -15,6 +17,14 @@ router.get(
             message: 'Admin access granted'
         });
     }
+);
+
+// Create admin account - Admin only
+router.post(
+    '/accounts',
+    authenticate,
+    authorizeRoles('admin'),
+    adminController.createAdmin
 );
 
 module.exports = router;
