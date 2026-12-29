@@ -1,4 +1,6 @@
 
+'use strict';
+
 const API_URL = '/api/cart';
 
 const loadingState = document.getElementById('loading-state');
@@ -12,85 +14,7 @@ const cartMessage = document.getElementById('cart-message');
 
 let items = [];
 let updating = false;
-
-// ==============================
-// Authentication
-// ==============================
-
-function getSession() {
-
-    try {
-
-        const token = localStorage.getItem('token');
-
-        const user = JSON.parse(
-            localStorage.getItem('user')
-        );
-
-        if (!token || !user?.full_name) {
-            return null;
-        }
-
-        const payload = JSON.parse(
-            atob(
-                token.split('.')[1]
-                    .replace(/-/g, '+')
-                    .replace(/_/g, '/')
-            )
-        );
-
-        if (
-            typeof payload.exp !== 'number' ||
-            payload.exp * 1000 <= Date.now()
-        ) {
-            return null;
-        }
-
-        return { token, user };
-
-    } catch {
-
-        return null;
-
-    }
-}
-
-function clearSession() {
-
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-
-}
-
-function updateNavigation() {
-
-    const session = getSession();
-
-    const login = document.getElementById('login-link');
-    const register = document.getElementById('register-link');
-    const userName = document.getElementById('user-name');
-    const logout = document.getElementById('logout-link');
-
-    login.style.display = session ? 'none' : '';
-    register.style.display = session ? 'none' : '';
-
-    userName.hidden = !session;
-    logout.hidden = !session;
-
-    userName.style.display = session ? '' : 'none';
-    logout.style.display = session ? '' : 'none';
-
-    if (session) {
-
-        userName.textContent =
-            'Welcome, ' + session.user.full_name;
-
-    } else {
-
-        clearSession();
-
-    }
-}
+let loadVersion = 0;
 
 // ==============================
 // Page States
@@ -108,66 +32,51 @@ function showState(state) {
 
 }
 
+function showLoginState() {
+
+    loadVersion++;
+
+    items = [];
+
+    cartItems.replaceChildren();
+
+    cartMessage.textContent = '';
+
+    ShopEaseNavbar.updateNavigation();
+
+    showState(loginState);
+
+}
+
 // ==============================
-// API Requests
+// Shared API Wrapper
 // ==============================
 
 async function apiRequest(url, options = {}) {
 
-    const session = getSession();
+    try {
 
-    if (!session) {
+        return await ShopEaseAPI.request(
+            url,
+            {
+                ...options,
+                auth: true
+            }
+        );
 
-        clearSession();
-        updateNavigation();
-        showState(loginState);
+    } catch (error) {
 
-        throw new Error('Login required.');
+        if (error.status === 401) {
 
-    }
+            ShopEaseAuth.clearSession();
 
-    const response = await fetch(url, {
-
-        ...options,
-
-        headers: {
-
-            'Content-Type': 'application/json',
-
-            'Authorization':
-                'Bearer ' + session.token,
-
-            ...options.headers
+            showLoginState();
 
         }
 
-    });
-
-    if (response.status === 401) {
-
-        clearSession();
-        updateNavigation();
-        showState(loginState);
-
-        throw new Error('Please login again.');
+        throw error;
 
     }
-
-    if (!response.ok) {
-
-        throw new Error(
-            'Request failed. Status: ' + response.status
-        );
-
-    }
-
-    if (response.status === 204) {
-        return null;
-    }
-
-    const text = await response.text();
-
-    return text ? JSON.parse(text) : null;
 
 }
 
@@ -177,18 +86,35 @@ async function apiRequest(url, options = {}) {
 
 async function loadCart() {
 
-    if (!getSession()) {
+    const session = ShopEaseAuth.getSession();
 
-        showState(loginState);
-        return;
+    if (!session) {
+
+        showLoginState();
+
+        return false;
 
     }
+
+    const version = ++loadVersion;
 
     showState(loadingState);
 
     try {
 
         const data = await apiRequest(API_URL);
+
+        if (version !== loadVersion) {
+            return false;
+        }
+
+        if (ShopEaseAuth.getToken() !== session.token) {
+
+            showLoginState();
+
+            return false;
+
+        }
 
         const result = Array.isArray(data)
             ? data
@@ -206,11 +132,21 @@ async function loadCart() {
 
         renderCart();
 
+        return true;
+
     } catch (error) {
 
-        if (!getSession()) {
+        if (version !== loadVersion) {
+            return false;
+        }
 
-            showState(loginState);
+        items = [];
+
+        cartItems.replaceChildren();
+
+        if (!ShopEaseAuth.isLoggedIn()) {
+
+            showLoginState();
 
         } else {
 
@@ -221,9 +157,15 @@ async function loadCart() {
 
         }
 
-        console.error(error);
+        console.error(
+            'Cart loading failed:',
+            error.message
+        );
+
+        return false;
 
     }
+
 }
 
 // ==============================
@@ -237,6 +179,7 @@ function renderCart() {
     if (items.length === 0) {
 
         showState(emptyState);
+
         return;
 
     }
@@ -246,28 +189,39 @@ function renderCart() {
 
     items.forEach(item => {
 
-        const product = item.product ?? item.products ?? item;
+        const product =
+            item.product ?? item.products ?? item;
 
         const quantity = Number(item.quantity);
 
-        const price = Number(
-            item.unit_price ?? product.price
-        );
+        const priceValue =
+            item.unit_price ?? product.price;
+
+        const price = Number(priceValue);
 
         if (
             !Number.isInteger(quantity) ||
             quantity < 1 ||
+            priceValue == null ||
             !Number.isFinite(price) ||
             price < 0
         ) {
+
             throw new Error('Invalid cart item data.');
+
         }
 
         totalQuantity += quantity;
+
         totalPrice += price * quantity;
 
         cartItems.appendChild(
-            createCartItem(item, product, quantity, price)
+            createCartItem(
+                item,
+                product,
+                quantity,
+                price
+            )
         );
 
     });
@@ -297,12 +251,20 @@ function createCartItem(item, product, quantity, price) {
     const itemId = item.cart_item_id ?? item.id;
 
     const card = document.createElement('article');
+
     card.className = 'cart-item';
 
-    const name = product.name || 'Product';
+    const name =
+        product.product_name ||
+        product.name ||
+        'Product';
+
+    // Product Image
 
     const placeholder = document.createElement('div');
+
     placeholder.className = 'cart-image-placeholder';
+
     placeholder.textContent = 'No Image';
 
     if (product.image_url) {
@@ -310,11 +272,15 @@ function createCartItem(item, product, quantity, price) {
         const image = document.createElement('img');
 
         image.className = 'cart-item-image';
+
         image.alt = name;
+
         image.loading = 'lazy';
 
         image.addEventListener('error', () => {
+
             image.replaceWith(placeholder);
+
         });
 
         image.src = product.image_url;
@@ -327,24 +293,34 @@ function createCartItem(item, product, quantity, price) {
 
     }
 
+    // Product Information
+
     const info = document.createElement('div');
 
     const title = document.createElement('h3');
+
     title.className = 'cart-item-name';
+
     title.textContent = name;
 
     const priceElement = document.createElement('p');
+
     priceElement.className = 'cart-item-price';
+
     priceElement.textContent = '$' + price.toFixed(2);
 
     // Quantity Controls
 
     const controls = document.createElement('div');
+
     controls.className = 'quantity-controls';
 
     const minus = document.createElement('button');
+
     minus.type = 'button';
+
     minus.className = 'quantity-button';
+
     minus.textContent = '-';
 
     minus.setAttribute(
@@ -362,12 +338,17 @@ function createCartItem(item, product, quantity, price) {
     });
 
     const value = document.createElement('span');
+
     value.className = 'quantity-value';
+
     value.textContent = quantity;
 
     const plus = document.createElement('button');
+
     plus.type = 'button';
+
     plus.className = 'quantity-button';
+
     plus.textContent = '+';
 
     plus.setAttribute(
@@ -375,9 +356,12 @@ function createCartItem(item, product, quantity, price) {
         'Increase quantity of ' + name
     );
 
-    const stock = Number(
-        product.stock_quantity ?? product.stock
-    );
+    const stockValue =
+        product.stock_quantity ?? product.stock;
+
+    const stock = stockValue == null
+        ? NaN
+        : Number(stockValue);
 
     plus.disabled =
         itemId == null ||
@@ -396,17 +380,22 @@ function createCartItem(item, product, quantity, price) {
     // Total and Remove Button
 
     const actions = document.createElement('div');
+
     actions.className = 'cart-item-actions';
 
     const total = document.createElement('span');
+
     total.className = 'cart-item-total';
 
     total.textContent =
         '$' + (price * quantity).toFixed(2);
 
     const remove = document.createElement('button');
+
     remove.type = 'button';
+
     remove.className = 'remove-button';
+
     remove.textContent = 'Remove';
 
     remove.disabled = itemId == null;
@@ -442,10 +431,22 @@ async function updateQuantity(itemId, quantity) {
         !Number.isInteger(quantity) ||
         quantity < 1
     ) {
+
         return;
+
+    }
+
+    if (!ShopEaseAuth.isLoggedIn()) {
+
+        showLoginState();
+
+        return;
+
     }
 
     updating = true;
+
+    cartMessage.className = '';
 
     cartMessage.textContent = 'Updating cart...';
 
@@ -455,32 +456,45 @@ async function updateQuantity(itemId, quantity) {
             `${API_URL}/items/${encodeURIComponent(itemId)}`,
             {
                 method: 'PATCH',
-
-                body: JSON.stringify({
-                    quantity: quantity
-                })
+                body: JSON.stringify({ quantity })
             }
         );
 
-        await loadCart();
+        const loaded = await loadCart();
 
-        cartMessage.textContent =
-            'Cart quantity updated.';
+        if (loaded) {
 
-        cartMessage.className = 'success-message';
+            cartMessage.textContent =
+                'Cart quantity updated.';
+
+            cartMessage.className =
+                'success-message';
+
+        }
 
     } catch (error) {
 
-        cartMessage.textContent =
-            'Unable to update quantity.';
+        if (ShopEaseAuth.isLoggedIn()) {
 
-        cartMessage.className = 'error-message';
+            cartMessage.textContent =
+                error.message ||
+                'Unable to update quantity.';
+
+            cartMessage.className =
+                'error-message';
+
+        } else {
+
+            showLoginState();
+
+        }
 
     } finally {
 
         updating = false;
 
     }
+
 }
 
 // ==============================
@@ -489,9 +503,21 @@ async function updateQuantity(itemId, quantity) {
 
 async function removeItem(itemId) {
 
-    if (updating || itemId == null) return;
+    if (updating || itemId == null) {
+        return;
+    }
+
+    if (!ShopEaseAuth.isLoggedIn()) {
+
+        showLoginState();
+
+        return;
+
+    }
 
     updating = true;
+
+    cartMessage.className = '';
 
     cartMessage.textContent = 'Removing product...';
 
@@ -504,62 +530,102 @@ async function removeItem(itemId) {
             }
         );
 
-        await loadCart();
+        const loaded = await loadCart();
 
-        cartMessage.textContent =
-            'Product removed successfully.';
+        if (loaded) {
 
-        cartMessage.className = 'success-message';
+            cartMessage.textContent =
+                'Product removed successfully.';
+
+            cartMessage.className =
+                'success-message';
+
+        }
 
     } catch (error) {
 
-        cartMessage.textContent =
-            'Unable to remove product.';
+        if (ShopEaseAuth.isLoggedIn()) {
 
-        cartMessage.className = 'error-message';
+            cartMessage.textContent =
+                error.message ||
+                'Unable to remove product.';
+
+            cartMessage.className =
+                'error-message';
+
+        } else {
+
+            showLoginState();
+
+        }
 
     } finally {
 
         updating = false;
 
     }
+
 }
 
 // ==============================
-// Logout
+// Session Monitoring
 // ==============================
 
-document.getElementById('logout-link')
-    .addEventListener('click', event => {
+let previousToken = ShopEaseAuth.getToken();
 
-        event.preventDefault();
+function checkCartSession() {
 
-        clearSession();
+    const token = ShopEaseAuth.getToken();
 
-        window.location.href = 'login.html';
+    if (token === previousToken) {
+        return;
+    }
 
-    });
+    previousToken = token;
 
-// ==============================
-// Start Page
-// ==============================
+    items = [];
 
-document.getElementById('retry-button')
-    .addEventListener('click', loadCart);
+    cartItems.replaceChildren();
 
-updateNavigation();
-loadCart();
+    cartMessage.textContent = '';
 
-setInterval(() => {
+    if (!token) {
 
-    updateNavigation();
+        showLoginState();
 
-    if (!getSession()) {
+    } else {
 
-        items = [];
-        cartItems.replaceChildren();
-        showState(loginState);
+        loadCart();
 
     }
 
-}, 1000);
+}
+
+// ==============================
+// Initialize Page
+// ==============================
+
+document.getElementById('retry-button')
+    .addEventListener('click', () => {
+
+        if (!updating) {
+            loadCart();
+        }
+
+    });
+
+ShopEaseNavbar.initialize();
+
+loadCart();
+
+setInterval(checkCartSession, 1000);
+
+window.addEventListener(
+    'storage',
+    checkCartSession
+);
+
+window.addEventListener(
+    'pageshow',
+    checkCartSession
+);

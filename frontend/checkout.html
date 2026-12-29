@@ -379,84 +379,15 @@
 
     </footer>
 
-    <!-- Checkout JavaScript -->
+    <!-- Shared JavaScript -->
 
-    <script src="checkout.js" defer></script>
+<script src="shared/auth.js" defer></script>
+<script src="shared/api.js" defer></script>
+<script src="shared/navbar.js" defer></script>
 
-    <!-- Orders Navigation -->
+<!-- Checkout JavaScript -->
 
-    <script>
-
-        (() => {
-
-            const ordersLink =
-                document.getElementById('orders-link');
-
-            function updateOrdersLink() {
-
-                let loggedIn = false;
-
-                try {
-
-                    const token =
-                        localStorage.getItem('token');
-
-                    const user = JSON.parse(
-                        localStorage.getItem('user')
-                    );
-
-                    if (token && user && user.full_name) {
-
-                        const parts = token.split('.');
-
-                        if (parts.length === 3) {
-
-                            const base64 = parts[1]
-                                .replace(/-/g, '+')
-                                .replace(/_/g, '/');
-
-                            const payload = JSON.parse(
-                                atob(base64)
-                            );
-
-                            loggedIn =
-                                typeof payload.exp === 'number'
-                                && payload.exp * 1000 > Date.now();
-
-                        }
-
-                    }
-
-                } catch {
-
-                    loggedIn = false;
-
-                }
-
-                ordersLink.hidden = !loggedIn;
-
-                ordersLink.style.display =
-                    loggedIn ? '' : 'none';
-
-            }
-
-            updateOrdersLink();
-
-            setInterval(updateOrdersLink, 1000);
-
-            window.addEventListener(
-                'storage',
-                updateOrdersLink
-            );
-
-            window.addEventListener(
-                'pageshow',
-                updateOrdersLink
-            );
-
-        })();
-
-    </script>
+<script src="checkout.js" defer></script>
 
 </body>
 </html>

@@ -1,4 +1,6 @@
 
+'use strict';
+
 const API_URL = '/api/products';
 
 const params = new URLSearchParams(window.location.search);
@@ -14,6 +16,32 @@ const cartButton = document.getElementById('add-to-cart-button');
 const cartMessage = document.getElementById('cart-message');
 
 let currentProduct = null;
+let addingToCart = false;
+
+// ==============================
+// Product Helpers
+// ==============================
+
+function getProductName(product) {
+
+    return String(
+        product.product_name ||
+        product.name ||
+        'Unnamed Product'
+    );
+
+}
+
+function getProductStock(product) {
+
+    const value =
+        product.stock_quantity ?? product.stock;
+
+    return value == null
+        ? NaN
+        : Number(value);
+
+}
 
 // ==============================
 // Load Product Details
@@ -24,34 +52,41 @@ async function loadProduct() {
     loadingState.hidden = false;
     errorState.hidden = true;
     detailsSection.hidden = true;
+
     currentProduct = null;
+
     cartButton.disabled = true;
+
+    quantityInput.disabled = true;
 
     try {
 
         if (!productId) {
-            throw new Error('Product ID is missing.');
+
+            throw new Error(
+                'Product ID is missing.'
+            );
+
         }
 
-        const response = await fetch(
+        const data = await ShopEaseAPI.get(
             `${API_URL}/${encodeURIComponent(productId)}`
         );
 
-        if (response.status === 404) {
-            throw new Error('Product not found.');
+        const product = data?.product ?? data;
+
+        if (
+            !product ||
+            !(product.product_name || product.name)
+        ) {
+
+            throw new Error(
+                'Invalid product data.'
+            );
+
         }
 
-        if (!response.ok) {
-            throw new Error('Unable to load product details.');
-        }
-
-        const data = await response.json();
-
-        currentProduct = data.product ?? data;
-
-        if (!currentProduct || !currentProduct.name) {
-            throw new Error('Invalid product data.');
-        }
+        currentProduct = product;
 
         displayProduct(currentProduct);
 
@@ -59,7 +94,18 @@ async function loadProduct() {
 
     } catch (error) {
 
-        errorMessage.textContent = error.message;
+        currentProduct = null;
+
+        cartButton.disabled = true;
+
+        quantityInput.disabled = true;
+
+        errorMessage.textContent =
+            error.status === 404
+                ? 'Product not found or unavailable.'
+                : error.message ||
+                  'Unable to load product details.';
+
         errorState.hidden = false;
 
     } finally {
@@ -67,6 +113,7 @@ async function loadProduct() {
         loadingState.hidden = true;
 
     }
+
 }
 
 // ==============================
@@ -75,13 +122,16 @@ async function loadProduct() {
 
 function displayProduct(product) {
 
-    document.title = product.name + ' | ShopEase';
+    const name = getProductName(product);
+
+    document.title = name + ' | ShopEase';
 
     document.getElementById('product-name')
-        .textContent = product.name;
+        .textContent = name;
 
     document.getElementById('product-category')
         .textContent =
+            product.category?.category_name ??
             product.category?.name ??
             product.category_name ??
             'General';
@@ -91,45 +141,61 @@ function displayProduct(product) {
             product.description ||
             'No description available.';
 
+    // Product Price
+
     const price = Number(product.price);
 
     document.getElementById('product-price')
         .textContent =
-            product.price != null && Number.isFinite(price)
+            product.price != null &&
+            Number.isFinite(price)
                 ? '$' + price.toFixed(2)
                 : 'Price unavailable';
 
     // Product Image
 
-    const image = document.getElementById('product-image');
+    const image =
+        document.getElementById('product-image');
+
     const placeholder =
         document.getElementById('image-placeholder');
 
+    image.onload = null;
+    image.onerror = null;
+
+    image.removeAttribute('src');
+
     image.hidden = true;
+
     placeholder.hidden = false;
 
     if (product.image_url) {
 
-        image.alt = product.name;
+        image.alt = name;
 
         image.onload = () => {
+
             image.hidden = false;
+
             placeholder.hidden = true;
+
         };
 
         image.onerror = () => {
+
             image.hidden = true;
+
             placeholder.hidden = false;
+
         };
 
         image.src = product.image_url;
+
     }
 
     // Stock Quantity
 
-    const stock = Number(
-        product.stock_quantity ?? product.stock
-    );
+    const stock = getProductStock(product);
 
     const stockElement =
         document.getElementById('product-stock');
@@ -145,100 +211,33 @@ function displayProduct(product) {
         stockElement.className = 'in-stock';
 
         quantityInput.max = stock;
+
         quantityInput.value = 1;
+
         quantityInput.disabled = false;
 
-        cartButton.disabled = false;
+        cartButton.disabled = addingToCart;
 
     } else {
 
         stockElement.textContent =
-            Number.isFinite(stock)
+            Number.isInteger(stock) && stock === 0
                 ? 'Out of Stock'
                 : 'Stock unavailable';
 
         stockElement.className = 'out-of-stock';
 
         quantityInput.disabled = true;
+
         cartButton.disabled = true;
 
     }
 
+    // Reviews Section
+
     document.getElementById('reviews-section')
         .hidden = false;
-}
 
-// ==============================
-// Authentication
-// ==============================
-
-function getSession() {
-
-    try {
-
-        const token = localStorage.getItem('token');
-
-        const user = JSON.parse(
-            localStorage.getItem('user')
-        );
-
-        if (!token || !user?.full_name) {
-            return null;
-        }
-
-        const payload = JSON.parse(
-            atob(
-                token.split('.')[1]
-                    .replace(/-/g, '+')
-                    .replace(/_/g, '/')
-            )
-        );
-
-        if (
-            typeof payload.exp !== 'number' ||
-            payload.exp * 1000 <= Date.now()
-        ) {
-            return null;
-        }
-
-        return { token, user };
-
-    } catch {
-
-        return null;
-
-    }
-}
-
-function updateNavigation() {
-
-    const session = getSession();
-
-    const login = document.getElementById('login-link');
-    const register = document.getElementById('register-link');
-    const userName = document.getElementById('user-name');
-    const logout = document.getElementById('logout-link');
-
-    login.style.display = session ? 'none' : '';
-    register.style.display = session ? 'none' : '';
-
-    userName.hidden = !session;
-    logout.hidden = !session;
-
-    userName.style.display = session ? '' : 'none';
-    logout.style.display = session ? '' : 'none';
-
-    if (session) {
-
-        userName.textContent =
-            'Welcome, ' + session.user.full_name;
-
-    } else {
-
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-
-    }
 }
 
 // ==============================
@@ -250,123 +249,127 @@ document.getElementById('add-to-cart-form')
 
         event.preventDefault();
 
+        if (addingToCart || cartButton.disabled) {
+            return;
+        }
+
         cartMessage.textContent = '';
 
-        const session = getSession();
+        if (!ShopEaseAuth.isLoggedIn()) {
 
-        if (!session) {
+            ShopEaseAuth.clearSession();
 
             window.location.href = 'login.html';
+
             return;
 
         }
 
-        if (!currentProduct) return;
+        if (!currentProduct) {
+            return;
+        }
 
         const quantity = Number(quantityInput.value);
 
-        const stock = Number(
-            currentProduct.stock_quantity ??
-            currentProduct.stock
-        );
+        const stock = getProductStock(currentProduct);
 
         if (
             !Number.isInteger(quantity) ||
             quantity < 1 ||
-            !Number.isFinite(stock) ||
+            !Number.isInteger(stock) ||
             quantity > stock
         ) {
 
-            cartMessage.textContent = 'Invalid quantity.';
-            cartMessage.className = 'error-message';
+            cartMessage.textContent =
+                'Invalid quantity.';
+
+            cartMessage.className =
+                'error-message';
+
             return;
 
         }
 
+        addingToCart = true;
+
         cartButton.disabled = true;
+
         cartButton.textContent = 'Adding...';
 
         try {
 
-            const response = await fetch('/api/cart/items', {
-
-                method: 'POST',
-
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': 'Bearer ' + session.token
-                },
-
-                body: JSON.stringify({
-
+            await ShopEaseAPI.post(
+                '/api/cart/items',
+                {
                     product_id:
                         currentProduct.product_id ??
                         currentProduct.id ??
                         productId,
 
-                    quantity: quantity
-
-                })
-
-            });
-
-            if (response.status === 401) {
-
-                localStorage.removeItem('token');
-                localStorage.removeItem('user');
-
-                window.location.href = 'login.html';
-                return;
-
-            }
-
-            if (!response.ok) {
-                throw new Error('Unable to add product to cart.');
-            }
+                    quantity
+                },
+                {
+                    auth: true
+                }
+            );
 
             cartMessage.textContent =
                 'Product added to cart successfully!';
 
-            cartMessage.className = 'success-message';
+            cartMessage.className =
+                'success-message';
 
         } catch (error) {
 
-            cartMessage.textContent = error.message;
-            cartMessage.className = 'error-message';
+            if (error.status === 401) {
+
+                ShopEaseAuth.clearSession();
+
+                ShopEaseNavbar.updateNavigation();
+
+                window.location.href = 'login.html';
+
+                return;
+
+            }
+
+            cartMessage.textContent =
+                error.message ||
+                'Unable to add product to cart.';
+
+            cartMessage.className =
+                'error-message';
 
         } finally {
 
-            cartButton.disabled = false;
-            cartButton.textContent = 'Add to Cart';
+            addingToCart = false;
+
+            const availableStock = currentProduct
+                ? getProductStock(currentProduct)
+                : NaN;
+
+            cartButton.disabled =
+                !Number.isInteger(availableStock) ||
+                availableStock <= 0;
+
+            cartButton.textContent =
+                'Add to Cart';
 
         }
 
     });
 
 // ==============================
-// Logout
-// ==============================
-
-document.getElementById('logout-link')
-    .addEventListener('click', event => {
-
-        event.preventDefault();
-
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-
-        window.location.href = 'login.html';
-
-    });
-
-// ==============================
-// Start Page
+// Retry Button
 // ==============================
 
 document.getElementById('retry-button')
     .addEventListener('click', loadProduct);
 
-updateNavigation();
-loadProduct();
+// ==============================
+// Initialize Page
+// ==============================
 
-setInterval(updateNavigation, 1000);
+ShopEaseNavbar.initialize();
+
+loadProduct();

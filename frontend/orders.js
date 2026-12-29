@@ -1,4 +1,6 @@
 
+'use strict';
+
 const API_URL = '/api/orders';
 
 const loadingState = document.getElementById('loading-state');
@@ -11,85 +13,7 @@ const ordersList = document.getElementById('orders-list');
 const statusFilter = document.getElementById('status-filter');
 
 let orders = [];
-
-// ==============================
-// Authentication
-// ==============================
-
-function getSession() {
-
-    try {
-
-        const token = localStorage.getItem('token');
-
-        const user = JSON.parse(
-            localStorage.getItem('user')
-        );
-
-        if (!token || !user?.full_name) {
-            return null;
-        }
-
-        const payload = JSON.parse(
-            atob(
-                token.split('.')[1]
-                    .replace(/-/g, '+')
-                    .replace(/_/g, '/')
-            )
-        );
-
-        if (
-            typeof payload.exp !== 'number' ||
-            payload.exp * 1000 <= Date.now()
-        ) {
-            return null;
-        }
-
-        return { token, user };
-
-    } catch {
-
-        return null;
-
-    }
-}
-
-function clearSession() {
-
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-
-}
-
-function updateNavigation() {
-
-    const session = getSession();
-
-    const login = document.getElementById('login-link');
-    const register = document.getElementById('register-link');
-    const userName = document.getElementById('user-name');
-    const logout = document.getElementById('logout-link');
-
-    login.style.display = session ? 'none' : '';
-    register.style.display = session ? 'none' : '';
-
-    userName.hidden = !session;
-    logout.hidden = !session;
-
-    userName.style.display = session ? '' : 'none';
-    logout.style.display = session ? '' : 'none';
-
-    if (session) {
-
-        userName.textContent =
-            'Welcome, ' + session.user.full_name;
-
-    } else {
-
-        clearSession();
-
-    }
-}
+let loadVersion = 0;
 
 // ==============================
 // Page States
@@ -103,7 +27,6 @@ function showState(state) {
         errorState,
         emptyState,
         ordersContent
-
     ].forEach(element => {
 
         element.hidden = true;
@@ -111,6 +34,29 @@ function showState(state) {
     });
 
     state.hidden = false;
+
+}
+
+function clearOrders() {
+
+    orders = [];
+
+    ordersList.replaceChildren();
+
+    document.getElementById('orders-count')
+        .textContent = '0 order(s)';
+
+}
+
+function showLoginState() {
+
+    loadVersion++;
+
+    clearOrders();
+
+    ShopEaseNavbar.updateNavigation();
+
+    showState(loginState);
 
 }
 
@@ -140,13 +86,17 @@ function formatPrice(value) {
 function formatDate(value) {
 
     if (!value) {
+
         return 'Date unavailable';
+
     }
 
     const date = new Date(value);
 
     if (Number.isNaN(date.getTime())) {
+
         return 'Date unavailable';
+
     }
 
     return date.toLocaleDateString('en-US', {
@@ -165,47 +115,42 @@ function formatDate(value) {
 
 async function loadOrders() {
 
-    const session = getSession();
+    const session = ShopEaseAuth.getSession();
 
     if (!session) {
 
-        showState(loginState);
+        showLoginState();
+
         return;
 
     }
+
+    const version = ++loadVersion;
+
+    clearOrders();
 
     showState(loadingState);
 
     try {
 
-        const response = await fetch(API_URL, {
-
-            headers: {
-
-                'Authorization':
-                    'Bearer ' + session.token
-
+        const data = await ShopEaseAPI.get(
+            API_URL,
+            {
+                auth: true
             }
+        );
 
-        });
+        if (version !== loadVersion) {
+            return;
+        }
 
-        if (response.status === 401) {
+        if (ShopEaseAuth.getToken() !== session.token) {
 
-            clearSession();
-            updateNavigation();
-            showState(loginState);
+            showLoginState();
 
             return;
 
         }
-
-        if (!response.ok) {
-
-            throw new Error('Unable to load orders.');
-
-        }
-
-        const data = await response.json();
 
         const result = Array.isArray(data)
             ? data
@@ -213,17 +158,9 @@ async function loadOrders() {
 
         if (!Array.isArray(result)) {
 
-            throw new Error('Invalid orders response.');
-
-        }
-
-        if (getSession()?.token !== session.token) {
-
-            orders = [];
-            ordersList.replaceChildren();
-            showState(loginState);
-
-            return;
+            throw new Error(
+                'Invalid orders response.'
+            );
 
         }
 
@@ -232,6 +169,7 @@ async function loadOrders() {
         if (orders.length === 0) {
 
             showState(emptyState);
+
             return;
 
         }
@@ -242,22 +180,50 @@ async function loadOrders() {
 
     } catch (error) {
 
-        console.error(error);
+        if (version !== loadVersion) {
+            return;
+        }
 
-        if (!getSession()) {
+        clearOrders();
 
-            showState(loginState);
+        if (
+            error.status === 401 ||
+            !ShopEaseAuth.isLoggedIn()
+        ) {
+
+            showLoginState();
 
         } else {
 
             document.getElementById('error-message')
-                .textContent = 'Unable to load your orders.';
+                .textContent =
+                    'Unable to load your orders.';
 
             showState(errorState);
 
         }
 
+        console.error(
+            'Orders loading failed:',
+            error.status || 'Unknown error'
+        );
+
     }
+
+}
+
+// ==============================
+// Order Status
+// ==============================
+
+function getOrderStatus(order) {
+
+    return String(
+        order.status ??
+        order.order_status ??
+        'unknown'
+    ).trim().toLowerCase();
+
 }
 
 // ==============================
@@ -270,11 +236,7 @@ function renderOrders() {
 
     const filteredOrders = orders.filter(order => {
 
-        const status = String(
-            order.status ??
-            order.order_status ??
-            'unknown'
-        ).toLowerCase();
+        const status = getOrderStatus(order);
 
         return selectedStatus === 'all' ||
                status === selectedStatus;
@@ -284,7 +246,8 @@ function renderOrders() {
     ordersList.replaceChildren();
 
     document.getElementById('orders-count')
-        .textContent = `${filteredOrders.length} order(s)`;
+        .textContent =
+            `${filteredOrders.length} order(s)`;
 
     document.getElementById('filter-empty')
         .hidden = filteredOrders.length !== 0;
@@ -308,23 +271,22 @@ function createOrderCard(order) {
     const orderId =
         order.order_id ?? order.id;
 
-    const status = String(
-        order.status ??
-        order.order_status ??
-        'unknown'
-    ).toLowerCase();
+    const status = getOrderStatus(order);
 
     const card = document.createElement('article');
+
     card.className = 'order-card';
 
     // Order Header
 
     const header = document.createElement('div');
+
     header.className = 'order-header';
 
     const info = document.createElement('div');
 
     const id = document.createElement('h2');
+
     id.className = 'order-id';
 
     id.textContent = orderId != null
@@ -332,6 +294,7 @@ function createOrderCard(order) {
         : 'Order';
 
     const date = document.createElement('p');
+
     date.className = 'order-date';
 
     date.textContent = formatDate(
@@ -342,7 +305,8 @@ function createOrderCard(order) {
 
     // Order Status
 
-    const statusElement = document.createElement('span');
+    const statusElement =
+        document.createElement('span');
 
     statusElement.className = 'order-status';
 
@@ -370,7 +334,9 @@ function createOrderCard(order) {
 
     // Order Products
 
-    const itemsContainer = document.createElement('div');
+    const itemsContainer =
+        document.createElement('div');
+
     itemsContainer.className = 'order-items';
 
     const items =
@@ -402,12 +368,15 @@ function createOrderCard(order) {
     // Order Footer
 
     const footer = document.createElement('div');
+
     footer.className = 'order-footer';
 
     const payment = document.createElement('div');
+
     payment.className = 'order-payment';
 
-    const paymentMethod = document.createElement('p');
+    const paymentMethod =
+        document.createElement('p');
 
     paymentMethod.textContent =
         'Payment Method: ' +
@@ -417,7 +386,8 @@ function createOrderCard(order) {
             'Unavailable'
         );
 
-    const paymentStatus = document.createElement('p');
+    const paymentStatus =
+        document.createElement('p');
 
     paymentStatus.textContent =
         'Payment Status: ' +
@@ -427,12 +397,17 @@ function createOrderCard(order) {
             'Unavailable'
         );
 
-    payment.append(paymentMethod, paymentStatus);
+    payment.append(
+        paymentMethod,
+        paymentStatus
+    );
 
     // Total Price
 
     const total = document.createElement('div');
+
     total.className = 'order-total';
+
     total.textContent = 'Total: ';
 
     const amount = document.createElement('span');
@@ -449,7 +424,11 @@ function createOrderCard(order) {
 
     footer.append(payment, total);
 
-    card.append(header, itemsContainer, footer);
+    card.append(
+        header,
+        itemsContainer,
+        footer
+    );
 
     return card;
 
@@ -465,16 +444,19 @@ function createOrderItem(item) {
         item.product ?? item.products ?? item;
 
     const name =
-        product.name ??
         item.product_name ??
+        product.product_name ??
+        product.name ??
         'Product';
 
     const row = document.createElement('div');
+
     row.className = 'order-item';
 
     // Product Image
 
-    const placeholder = document.createElement('div');
+    const placeholder =
+        document.createElement('div');
 
     placeholder.className =
         'order-image-placeholder';
@@ -486,7 +468,9 @@ function createOrderItem(item) {
         const image = document.createElement('img');
 
         image.className = 'order-item-image';
+
         image.alt = name;
+
         image.loading = 'lazy';
 
         image.addEventListener('error', () => {
@@ -512,6 +496,7 @@ function createOrderItem(item) {
     const title = document.createElement('h3');
 
     title.className = 'order-item-name';
+
     title.textContent = name;
 
     const quantity = document.createElement('p');
@@ -519,7 +504,8 @@ function createOrderItem(item) {
     quantity.className = 'order-item-quantity';
 
     quantity.textContent =
-        'Quantity: ' + (item.quantity ?? 'Unavailable');
+        'Quantity: ' +
+        (item.quantity ?? 'Unavailable');
 
     info.append(title, quantity);
 
@@ -529,9 +515,11 @@ function createOrderItem(item) {
 
     price.className = 'order-item-price';
 
-    const unitPrice = item.unit_price ?? item.price;
+    const unitPrice =
+        item.unit_price ?? item.price;
 
-    const quantityValue = Number(item.quantity);
+    const quantityValue =
+        Number(item.quantity);
 
     const lineTotal =
         item.subtotal ??
@@ -559,22 +547,55 @@ function createOrderItem(item) {
 // Filter Orders
 // ==============================
 
-statusFilter.addEventListener('change', renderOrders);
+statusFilter.addEventListener('change', () => {
+
+    if (!ShopEaseAuth.isLoggedIn()) {
+
+        showLoginState();
+
+        return;
+
+    }
+
+    if (!ordersContent.hidden) {
+
+        renderOrders();
+
+    }
+
+});
 
 // ==============================
-// Logout
+// Session Monitoring
 // ==============================
 
-document.getElementById('logout-link')
-    .addEventListener('click', event => {
+let previousToken = ShopEaseAuth.getToken();
 
-        event.preventDefault();
+function checkOrdersSession() {
 
-        clearSession();
+    const token = ShopEaseAuth.getToken();
 
-        window.location.href = 'login.html';
+    if (token === previousToken) {
+        return;
+    }
 
-    });
+    previousToken = token;
+
+    clearOrders();
+
+    statusFilter.value = 'all';
+
+    if (!token) {
+
+        showLoginState();
+
+    } else {
+
+        loadOrders();
+
+    }
+
+}
 
 // ==============================
 // Retry
@@ -584,23 +605,21 @@ document.getElementById('retry-button')
     .addEventListener('click', loadOrders);
 
 // ==============================
-// Start Page
+// Initialize Page
 // ==============================
 
-updateNavigation();
+ShopEaseNavbar.initialize();
+
 loadOrders();
 
-setInterval(() => {
+setInterval(checkOrdersSession, 1000);
 
-    updateNavigation();
+window.addEventListener(
+    'storage',
+    checkOrdersSession
+);
 
-    if (!getSession()) {
-
-        orders = [];
-        ordersList.replaceChildren();
-
-        showState(loginState);
-
-    }
-
-}, 1000);
+window.addEventListener(
+    'pageshow',
+    checkOrdersSession
+);

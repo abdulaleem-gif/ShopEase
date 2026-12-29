@@ -3,163 +3,272 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
+
     <title>ShopEase | Register</title>
+
     <link rel="stylesheet" href="styles.css">
 </head>
+
 <body>
 
     <header class="site-header">
-        <a class="brand" href="index.html">ShopEase</a>
+
+        <a class="brand" href="index.html">
+            ShopEase
+        </a>
 
         <nav aria-label="Main navigation">
+
             <a href="index.html">Home</a>
+
             <a href="login.html">Login</a>
+
         </nav>
+
     </header>
 
     <main>
+
         <section class="auth-card">
 
             <h1>Create Account</h1>
+
             <p>Join ShopEase and start shopping.</p>
 
             <form id="register-form">
 
-                <label for="name">Full Name</label>
-                <input type="text" id="name"
-                       name="name" autocomplete="name"
-                       placeholder="Enter your name"
-                       maxlength="150" required>
+                <label for="name">
+                    Full Name
+                </label>
 
-                <label for="email">Email Address</label>
-                <input type="email" id="email"
-                       name="email" autocomplete="email"
-                       placeholder="Enter your email"
-                       maxlength="254" required>
+                <input
+                    type="text"
+                    id="name"
+                    name="name"
+                    autocomplete="name"
+                    placeholder="Enter your name"
+                    maxlength="150"
+                    required
+                >
 
-                <label for="password">Password</label>
-                <input type="password" id="password"
-                       name="password"
-                       autocomplete="new-password"
-                       placeholder="Enter your password"
-                       minlength="15" required>
+                <label for="email">
+                    Email Address
+                </label>
+
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    autocomplete="email"
+                    placeholder="Enter your email"
+                    maxlength="254"
+                    required
+                >
+
+                <label for="password">
+                    Password
+                </label>
+
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    autocomplete="new-password"
+                    placeholder="Enter your password"
+                    minlength="15"
+                    required
+                >
 
                 <label for="confirm-password">
                     Confirm Password
                 </label>
 
-                <input type="password"
-                       id="confirm-password"
-                       autocomplete="new-password"
-                       placeholder="Confirm your password"
-                       required>
+                <input
+                    type="password"
+                    id="confirm-password"
+                    name="confirm-password"
+                    autocomplete="new-password"
+                    placeholder="Confirm your password"
+                    required
+                >
 
                 <button type="submit" class="btn">
                     Create Account
                 </button>
 
-                <p id="form-message" role="status"></p>
+                <p id="form-message"
+                   role="status"
+                   aria-live="polite">
+                </p>
 
             </form>
 
             <p class="auth-link">
+
                 Already have an account?
+
                 <a href="login.html">Login</a>
+
             </p>
 
         </section>
+
     </main>
 
     <footer>
         ShopEase &middot; Software Engineering Lab
     </footer>
 
+    <!-- Shared Authentication -->
+    <script src="shared/auth.js"></script>
+
+    <!-- Shared REST API Helper -->
+    <script src="shared/api.js"></script>
+
     <script>
-        const form = document.getElementById('register-form');
-        const message = document.getElementById('form-message');
-        const button = form.querySelector('button');
 
-        form.addEventListener('submit', async (event) => {
-            event.preventDefault();
+        'use strict';
 
-            const full_name =
-                document.getElementById('name').value.trim();
+        const form =
+            document.getElementById('register-form');
 
-            const email =
-                document.getElementById('email').value.trim();
+        const message =
+            document.getElementById('form-message');
 
-            const password =
-                document.getElementById('password').value;
+        const button =
+            form.querySelector('button');
 
-            const confirmPassword =
-                document.getElementById('confirm-password').value;
+        form.addEventListener(
+            'submit',
+            async (event) => {
 
-            message.style.color = 'red';
-            message.textContent = '';
+                event.preventDefault();
 
-            if (!full_name) {
-                message.textContent = 'Please enter your full name.';
-                return;
-            }
-
-            if ([...password].length < 15) {
-                message.textContent =
-                    'Password must have at least 15 characters.';
-                return;
-            }
-
-            if (new TextEncoder().encode(password).length > 72) {
-                message.textContent =
-                    'Password must not exceed 72 bytes.';
-                return;
-            }
-
-            if (password !== confirmPassword) {
-                message.textContent = 'Passwords do not match.';
-                return;
-            }
-
-            button.disabled = true;
-            button.textContent = 'Creating Account...';
-
-            try {
-                const response = await fetch('/api/auth/register', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        full_name,
-                        email,
-                        password
-                    })
-                });
-
-                const data = await response.json();
-
-                if (!response.ok) {
-                    message.textContent =
-                        data.error || 'Registration failed.';
+                if (button.disabled) {
                     return;
                 }
 
-                message.style.color = 'green';
-                message.textContent =
-                    'Account created successfully!';
+                const full_name =
+                    document.getElementById('name')
+                        .value.trim();
 
-                form.reset();
+                const email =
+                    document.getElementById('email')
+                        .value.trim();
 
-            } catch (error) {
+                const password =
+                    document.getElementById('password')
+                        .value;
+
+                const confirmPassword =
+                    document.getElementById('confirm-password')
+                        .value;
+
                 message.style.color = 'red';
-                message.textContent =
-                    'Unable to connect to the server.';
-            } finally {
-                button.disabled = false;
-                button.textContent = 'Create Account';
+                message.textContent = '';
+
+                // Validate full name
+                if (!full_name) {
+
+                    message.textContent =
+                        'Please enter your full name.';
+
+                    return;
+                }
+
+                if (full_name.length > 150) {
+
+                    message.textContent =
+                        'Full name must not exceed 150 characters.';
+
+                    return;
+                }
+
+                // Validate email
+                if (!email || email.length > 254) {
+
+                    message.textContent =
+                        'Please enter a valid email address.';
+
+                    return;
+                }
+
+                // Validate password length
+                if ([...password].length < 15) {
+
+                    message.textContent =
+                        'Password must have at least 15 characters.';
+
+                    return;
+                }
+
+                // Validate password byte length
+                if (
+                    new TextEncoder()
+                        .encode(password).length > 72
+                ) {
+
+                    message.textContent =
+                        'Password must not exceed 72 bytes.';
+
+                    return;
+                }
+
+                // Confirm password
+                if (password !== confirmPassword) {
+
+                    message.textContent =
+                        'Passwords do not match.';
+
+                    return;
+                }
+
+                button.disabled = true;
+
+                button.textContent =
+                    'Creating Account...';
+
+                try {
+
+                    await ShopEaseAPI.post(
+                        '/api/auth/register',
+                        {
+                            full_name,
+                            email,
+                            password
+                        }
+                    );
+
+                    message.style.color = 'green';
+
+                    message.textContent =
+                        'Account created successfully! You can now log in.';
+
+                    form.reset();
+
+                } catch (error) {
+
+                    message.style.color = 'red';
+
+                    message.textContent =
+                        error.message ||
+                        'Registration failed.';
+
+                } finally {
+
+                    button.disabled = false;
+
+                    button.textContent =
+                        'Create Account';
+
+                }
+
             }
-        });
+        );
+
     </script>
 
 </body>
