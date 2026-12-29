@@ -1,10 +1,10 @@
-
 const authRoutes = require('./routes/authRoutes');
 const express = require('express');
 const http = require('node:http');
 const path = require('node:path');
 const healthController = require('./controllers/healthController');
 const adminAccessRoutes = require('./routes/adminAccessRoutes');
+const categoryRoutes = require('./routes/categoryRoutes');
 
 function createServer() {
     const app = express();
@@ -18,6 +18,9 @@ function createServer() {
     app.get('/api/health', healthController);
     app.use('/api/auth', authRoutes);
     app.use('/api/admin', adminAccessRoutes);
+
+    // Categories API
+    app.use('/api/categories', categoryRoutes);
 
     // Front-End
     app.get(['/', '/index.html'], (req, res) => {
