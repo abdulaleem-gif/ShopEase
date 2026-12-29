@@ -1,0 +1,240 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>My Orders | ShopEase</title>
+
+    <link rel="stylesheet" href="styles.css">
+
+</head>
+
+<body>
+
+    <!-- Navigation -->
+
+    <header class="site-header">
+
+        <a class="brand" href="index.html">
+            ShopEase
+        </a>
+
+        <nav aria-label="Main navigation">
+
+            <a href="index.html">Home</a>
+
+            <a href="products.html">Products</a>
+
+            <a href="login.html" id="login-link">
+                Login
+            </a>
+
+            <a href="register.html" id="register-link">
+                Register
+            </a>
+
+            <span id="user-name" hidden></span>
+
+            <a href="#" id="logout-link" hidden>
+                Logout
+            </a>
+
+            <a href="cart.html">Cart</a>
+
+            <a href="orders.html"
+               id="orders-link"
+               aria-current="page"
+               hidden>
+
+                My Orders
+
+            </a>
+
+        </nav>
+
+    </header>
+
+    <main class="catalog-container">
+
+        <!-- Page Heading -->
+
+        <section class="catalog-heading">
+
+            <h1>My Orders</h1>
+
+            <p>
+                View your order history and track your orders.
+            </p>
+
+        </section>
+
+        <!-- Loading State -->
+
+        <div id="loading-state"
+             class="catalog-state"
+             role="status">
+
+            Loading your orders...
+
+        </div>
+
+        <!-- Login Required -->
+
+        <div id="login-state"
+             class="catalog-state"
+             hidden>
+
+            <h2>Login Required</h2>
+
+            <p>Please login to view your orders.</p>
+
+            <a href="login.html"
+               class="product-button">
+
+                Login
+
+            </a>
+
+        </div>
+
+        <!-- Error State -->
+
+        <div id="error-state"
+             class="catalog-state"
+             role="alert"
+             hidden>
+
+            <p id="error-message">
+                Unable to load your orders.
+            </p>
+
+            <button id="retry-button" type="button">
+
+                Try Again
+
+            </button>
+
+        </div>
+
+        <!-- Empty Orders State -->
+
+        <div id="empty-state"
+             class="catalog-state"
+             role="status"
+             hidden>
+
+            <h2>No Orders Yet</h2>
+
+            <p>You have not placed any orders yet.</p>
+
+            <a href="products.html"
+               class="product-button">
+
+                Start Shopping
+
+            </a>
+
+        </div>
+
+        <!-- Order History Content -->
+
+        <section id="orders-content" hidden>
+
+            <div class="orders-toolbar">
+
+                <p id="orders-count"
+                   aria-live="polite"></p>
+
+                <div class="orders-filter">
+
+                    <label for="status-filter">
+
+                        Filter by Status
+
+                    </label>
+
+                    <select id="status-filter">
+
+                        <option value="all">
+                            All Orders
+                        </option>
+
+                        <option value="pending">
+                            Pending
+                        </option>
+
+                        <option value="processing">
+                            Processing
+                        </option>
+
+                        <option value="shipped">
+                            Shipped
+                        </option>
+
+                        <option value="delivered">
+                            Delivered
+                        </option>
+
+                        <option value="cancelled">
+                            Cancelled
+                        </option>
+
+                    </select>
+
+                </div>
+
+            </div>
+
+            <!-- No Matching Orders -->
+
+            <p id="filter-empty"
+               role="status"
+               hidden>
+
+                No orders match the selected status.
+
+            </p>
+
+            <!-- Orders List -->
+
+            <div id="orders-list"
+                 class="orders-list"></div>
+
+        </section>
+
+        <!-- Continue Shopping -->
+
+        <a href="products.html"
+           class="back-link">
+
+            &larr; Continue Shopping
+
+        </a>
+
+    </main>
+
+    <!-- Footer -->
+
+    <footer>
+
+        ShopEase &middot; Software Engineering Lab
+
+    </footer>
+
+    <!-- Shared JavaScript -->
+
+<script src="shared/auth.js" defer></script>
+<script src="shared/api.js" defer></script>
+<script src="shared/navbar.js" defer></script>
+
+<!-- Orders JavaScript -->
+
+<script src="orders.js" defer></script>
+
+</body>
+</html>
