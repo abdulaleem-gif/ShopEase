@@ -1,11 +1,12 @@
 
 "use strict";
 
+let productOperationPending = false;
 let products = [];
 let categories = [];
 
-// API endpoints - pending backend confirmation
-const PRODUCT_ENDPOINT = "/admin/products";
+// Confirmed REST API endpoints - KAN-28
+const PRODUCT_ENDPOINT = "/products";
 const CATEGORY_ENDPOINT = "/categories";
 
 const productForm = document.getElementById("productForm");
@@ -62,7 +63,7 @@ async function loadProducts() {
 
         products = extractRecords(data, "products");
 
-        renderProducts(products);
+        searchProducts();
 
     } catch (error) {
         products = [];
@@ -149,7 +150,7 @@ function renderProducts(items) {
         const deleteButton = document.createElement("button");
 
         deleteButton.type = "button";
-        deleteButton.textContent = "Delete";
+        deleteButton.textContent = "Deactivate";
         deleteButton.className = "btn-delete";
 
         deleteButton.addEventListener("click", () => {
@@ -195,6 +196,7 @@ function resetProductForm() {
 
 // Edit product
 function editProduct(product) {
+    if (productOperationPending) return;
     document.getElementById("productId").value =
         product.product_id;
 
@@ -213,7 +215,6 @@ function editProduct(product) {
     document.getElementById("description").value =
         product.description || "";
 
-    document.getElementById("isActive").checked = product.is_active === true;
 
     document.getElementById("formTitle").textContent =
         "Edit Product";
@@ -230,6 +231,20 @@ function editProduct(product) {
 
 // Add or update product
 async function saveProduct(event) {
+    event.preventDefault();
+
+    if (productOperationPending || saveProductBtn.disabled) return;
+
+    productOperationPending = true;
+
+    try {
+        await performSaveProduct(event);
+    } finally {
+        productOperationPending = false;
+    }
+}
+
+async function performSaveProduct(event) {
     event.preventDefault();
 
     if (saveProductBtn.disabled) return;
@@ -255,9 +270,7 @@ async function saveProduct(event) {
         ),
 
         description: document.getElementById("description")
-            .value.trim(),
-
-        is_active: document.getElementById("isActive").checked
+            .value.trim()
     };
 
     // Input validation
@@ -279,7 +292,7 @@ async function saveProduct(event) {
 
     if (
         document.getElementById("price").value.trim() === "" || !Number.isFinite(product.price) ||
-        product.price < 0
+        product.price <= 0
     ) {
         showStatus("Enter a valid price.", "error");
         return;
@@ -309,7 +322,7 @@ async function saveProduct(event) {
             : PRODUCT_ENDPOINT;
 
         await apiRequest(endpoint, {
-            method: id ? "PATCH" : "POST",
+            method: id ? "PUT" : "POST",
             body: JSON.stringify(product)
         });
 
@@ -343,17 +356,29 @@ async function saveProduct(event) {
 
 // Delete product
 async function deleteProduct(product, button) {
+    if (productOperationPending || button.disabled) return;
+
+    productOperationPending = true;
+
+    try {
+        await performDeleteProduct(product, button);
+    } finally {
+        productOperationPending = false;
+    }
+}
+
+async function performDeleteProduct(product, button) {
     if (!(await verifyAdminAccess())) return;
 
     const confirmed = window.confirm(
-        `Are you sure you want to delete "${product.product_name ?? product.name ?? product.product_id}"?`
+        `Are you sure you want to deactivate "${product.product_name ?? product.name ?? product.product_id}"?`
     );
 
     if (!confirmed) return;
 
     button.disabled = true;
 
-    showStatus("Deleting product...");
+    showStatus("Deactivating product...");
 
     try {
         await apiRequest(
@@ -380,13 +405,13 @@ async function deleteProduct(product, button) {
         await loadProducts();
 
         showStatus(
-            "Product deleted successfully.",
+            "Product deactivated successfully.",
             "success"
         );
 
     } catch {
         showStatus(
-            "Product deleted, but the product list could not be refreshed.",
+            "Product deactivated, but the product list could not be refreshed.",
             "error"
         );
     }
@@ -402,7 +427,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     cancelEditBtn.addEventListener(
         "click",
-        resetProductForm
+        () => { if (!productOperationPending) resetProductForm(); }
     );
 
     saveProductBtn.disabled = true;

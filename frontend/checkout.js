@@ -3,6 +3,7 @@
 
 const CART_API = '/api/cart';
 const ORDER_API = '/api/orders';
+const ORDER_API_AVAILABLE = false;
 
 const loadingState = document.getElementById('loading-state');
 const errorState = document.getElementById('error-state');
@@ -152,13 +153,29 @@ async function loadCheckout() {
 
         }
 
-        renderOrderSummary();
+        renderOrderSummary(data.cart);
 
         checkoutToken = session.token;
 
         showState(checkoutContent);
 
-        placeOrderButton.disabled = false;
+        const unavailable = cartItems.some(item =>
+            item.is_active !== true ||
+            !Number.isInteger(item.stock_quantity) ||
+            item.quantity > item.stock_quantity
+        );
+
+        placeOrderButton.disabled =
+            !ORDER_API_AVAILABLE || unavailable;
+
+        checkoutMessage.textContent = unavailable
+            ? 'Some products are unavailable. Please update your cart.'
+            : !ORDER_API_AVAILABLE
+                ? 'Order placement is not available yet.'
+                : '';
+
+        checkoutMessage.className =
+            checkoutMessage.textContent ? 'error-message' : '';
 
     } catch (error) {
 
@@ -198,7 +215,7 @@ async function loadCheckout() {
 // Render Order Summary
 // ==============================
 
-function renderOrderSummary() {
+function renderOrderSummary(cart) {
 
     const container =
         document.getElementById('checkout-items');
@@ -234,7 +251,11 @@ function renderOrderSummary() {
 
         totalQuantity += quantity;
 
-        subtotal += price * quantity;
+        if (!Number.isFinite(item.line_total) || item.line_total < 0) {
+            throw new Error('Invalid line total.');
+        }
+
+        subtotal += item.line_total;
 
         const row = document.createElement('div');
 
@@ -269,7 +290,7 @@ function renderOrderSummary() {
             'checkout-item-price';
 
         priceElement.textContent =
-            '$' + (price * quantity).toFixed(2);
+            '$' + item.line_total.toFixed(2);
 
         info.append(
             name,
@@ -284,6 +305,12 @@ function renderOrderSummary() {
         container.appendChild(row);
 
     });
+
+    if (!Number.isFinite(cart?.subtotal) || cart.subtotal < 0) {
+        throw new Error('Invalid cart subtotal.');
+    }
+
+    subtotal = cart.subtotal;
 
     document.getElementById('total-items')
         .textContent = totalQuantity;
@@ -308,6 +335,8 @@ checkoutForm.addEventListener(
     async event => {
 
         event.preventDefault();
+
+        if (!ORDER_API_AVAILABLE) return;
 
         if (
             submitting ||

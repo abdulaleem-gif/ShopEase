@@ -1,8 +1,8 @@
 
 "use strict";
 
-// API endpoint - pending backend confirmation
-const CATEGORY_ENDPOINT = "/admin/categories";
+// Confirmed REST API endpoint - KAN-28
+const CATEGORY_ENDPOINT = "/categories";
 
 let categories = [];
 let categoryOperationPending = false;
@@ -203,9 +203,9 @@ async function performSaveCategory(event) {
     };
 
     // Validate category name
-    if (!category.category_name) {
+    if (!category.category_name || category.category_name.length > 100) {
         showStatus(
-            "Category name is required.",
+            "Category name is required and must not exceed 100 characters.",
             "error"
         );
 
@@ -224,7 +224,7 @@ async function performSaveCategory(event) {
             : CATEGORY_ENDPOINT;
 
         await apiRequest(endpoint, {
-            method: id ? "PATCH" : "POST",
+            method: id ? "PUT" : "POST",
             body: JSON.stringify(category)
         });
 
@@ -342,7 +342,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     cancelEditBtn.addEventListener(
         "click",
-        resetCategoryForm
+        () => { if (!categoryOperationPending) resetCategoryForm(); }
     );
 
     saveCategoryBtn.disabled = true;

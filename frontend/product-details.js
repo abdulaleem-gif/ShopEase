@@ -131,6 +131,7 @@ function displayProduct(product) {
 
     document.getElementById('product-category')
         .textContent =
+            product.categories?.category_name ??
             product.category?.category_name ??
             product.category?.name ??
             product.category_name ??
@@ -201,7 +202,7 @@ function displayProduct(product) {
         document.getElementById('product-stock');
 
     const available =
-        Number.isInteger(stock) && stock > 0;
+        product.is_active === true && Number.isInteger(stock) && stock > 0;
 
     if (available) {
 
@@ -265,7 +266,7 @@ document.getElementById('add-to-cart-form')
 
         }
 
-        if (!currentProduct) {
+        if (!currentProduct || currentProduct.is_active !== true) {
             return;
         }
 
@@ -349,6 +350,7 @@ document.getElementById('add-to-cart-form')
                 : NaN;
 
             cartButton.disabled =
+                currentProduct?.is_active !== true ||
                 !Number.isInteger(availableStock) ||
                 availableStock <= 0;
 

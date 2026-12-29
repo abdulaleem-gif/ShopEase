@@ -130,7 +130,7 @@ async function loadCart() {
 
         items = result;
 
-        renderCart();
+        renderCart(data.cart);
 
         return true;
 
@@ -172,7 +172,7 @@ async function loadCart() {
 // Render Cart
 // ==============================
 
-function renderCart() {
+function renderCart(cart) {
 
     cartItems.replaceChildren();
 
@@ -213,7 +213,11 @@ function renderCart() {
 
         totalQuantity += quantity;
 
-        totalPrice += price * quantity;
+        if (!Number.isFinite(item.line_total) || item.line_total < 0) {
+            throw new Error('Invalid line total.');
+        }
+
+        totalPrice += item.line_total;
 
         cartItems.appendChild(
             createCartItem(
@@ -225,6 +229,12 @@ function renderCart() {
         );
 
     });
+
+    if (!Number.isFinite(cart?.subtotal) || cart.subtotal < 0) {
+        throw new Error('Invalid cart subtotal.');
+    }
+
+    totalPrice = cart.subtotal;
 
     document.getElementById('cart-count')
         .textContent = `${items.length} product(s)`;
@@ -248,7 +258,7 @@ function renderCart() {
 
 function createCartItem(item, product, quantity, price) {
 
-    const itemId = item.cart_item_id ?? item.id;
+    const productId = item.product_id;
 
     const card = document.createElement('article');
 
@@ -329,11 +339,11 @@ function createCartItem(item, product, quantity, price) {
     );
 
     minus.disabled =
-        quantity <= 1 || itemId == null;
+        quantity <= 1 || productId == null;
 
     minus.addEventListener('click', () => {
 
-        updateQuantity(itemId, quantity - 1);
+        updateQuantity(productId, quantity - 1);
 
     });
 
@@ -364,12 +374,14 @@ function createCartItem(item, product, quantity, price) {
         : Number(stockValue);
 
     plus.disabled =
-        itemId == null ||
-        (Number.isFinite(stock) && quantity >= stock);
+        productId == null ||
+        product.is_active !== true ||
+        !Number.isFinite(stock) ||
+        quantity >= stock;
 
     plus.addEventListener('click', () => {
 
-        updateQuantity(itemId, quantity + 1);
+        updateQuantity(productId, quantity + 1);
 
     });
 
@@ -388,7 +400,7 @@ function createCartItem(item, product, quantity, price) {
     total.className = 'cart-item-total';
 
     total.textContent =
-        '$' + (price * quantity).toFixed(2);
+        '$' + item.line_total.toFixed(2);
 
     const remove = document.createElement('button');
 
@@ -398,7 +410,7 @@ function createCartItem(item, product, quantity, price) {
 
     remove.textContent = 'Remove';
 
-    remove.disabled = itemId == null;
+    remove.disabled = productId == null;
 
     remove.setAttribute(
         'aria-label',
@@ -407,7 +419,7 @@ function createCartItem(item, product, quantity, price) {
 
     remove.addEventListener('click', () => {
 
-        removeItem(itemId);
+        removeItem(productId);
 
     });
 
@@ -423,11 +435,11 @@ function createCartItem(item, product, quantity, price) {
 // Update Quantity
 // ==============================
 
-async function updateQuantity(itemId, quantity) {
+async function updateQuantity(productId, quantity) {
 
     if (
         updating ||
-        itemId == null ||
+        productId == null ||
         !Number.isInteger(quantity) ||
         quantity < 1
     ) {
@@ -453,7 +465,7 @@ async function updateQuantity(itemId, quantity) {
     try {
 
         await apiRequest(
-            `${API_URL}/items/${encodeURIComponent(itemId)}`,
+            `${API_URL}/items/${encodeURIComponent(productId)}`,
             {
                 method: 'PATCH',
                 body: JSON.stringify({ quantity })
@@ -501,9 +513,9 @@ async function updateQuantity(itemId, quantity) {
 // Remove Product
 // ==============================
 
-async function removeItem(itemId) {
+async function removeItem(productId) {
 
-    if (updating || itemId == null) {
+    if (updating || productId == null) {
         return;
     }
 
@@ -524,7 +536,7 @@ async function removeItem(itemId) {
     try {
 
         await apiRequest(
-            `${API_URL}/items/${encodeURIComponent(itemId)}`,
+            `${API_URL}/items/${encodeURIComponent(productId)}`,
             {
                 method: 'DELETE'
             }

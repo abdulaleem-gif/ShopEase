@@ -4,6 +4,8 @@
 const API_URL = '/api/products';
 
 let products = [];
+let searchTimer;
+let loadVersion = 0;
 
 const productsGrid = document.getElementById('products-grid');
 const searchInput = document.getElementById('search-input');
@@ -34,6 +36,9 @@ function getProductName(product) {
 // ==============================
 
 async function loadProducts() {
+    clearTimeout(searchTimer);
+    const version = ++loadVersion;
+    const query = searchInput.value.trim();
 
     loadingState.hidden = false;
     errorState.hidden = true;
@@ -46,7 +51,13 @@ async function loadProducts() {
 
     try {
 
-        const data = await ShopEaseAPI.get(API_URL);
+        const url = query
+            ? `${API_URL}?search=${encodeURIComponent(query)}`
+            : API_URL;
+
+        const data = await ShopEaseAPI.get(url);
+
+        if (version !== loadVersion) return;
 
         const items = Array.isArray(data)
             ? data
@@ -66,6 +77,8 @@ async function loadProducts() {
 
     } catch (error) {
 
+        if (version !== loadVersion) return;
+
         console.error(
             'Unable to load products:',
             error.message
@@ -83,9 +96,12 @@ async function loadProducts() {
 
     } finally {
 
+        if (version === loadVersion) {
+
         loadingState.hidden = true;
 
         retryButton.disabled = false;
+        }
 
     }
 
@@ -97,17 +113,7 @@ async function loadProducts() {
 
 function renderProducts() {
 
-    const searchText = searchInput.value
-        .trim()
-        .toLowerCase();
-
-    const filteredProducts = products.filter(product => {
-
-        return getProductName(product)
-            .toLowerCase()
-            .includes(searchText);
-
-    });
+    const filteredProducts = [...products];
 
     const sortValue = sortSelect.value;
 
@@ -310,13 +316,17 @@ function createProductCard(product) {
 // ==============================
 
 searchInput.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    loadVersion++;
 
-    if (loadingState.hidden && errorState.hidden) {
+    loadingState.hidden = false;
+    errorState.hidden = true;
+    emptyState.hidden = true;
+    retryButton.disabled = true;
+    productsGrid.replaceChildren();
+    productCount.textContent = '';
 
-        renderProducts();
-
-    }
-
+    searchTimer = setTimeout(loadProducts, 300);
 });
 
 sortSelect.addEventListener('change', () => {
