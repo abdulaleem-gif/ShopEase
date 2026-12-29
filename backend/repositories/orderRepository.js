@@ -1,11 +1,16 @@
 const prisma = require('./prismaClient');
+const paymentRepository = require('./paymentRepository');
 
 const orderSelect = {
     order_id: true,
     customer_id: true,
     order_date: true,
     order_status: true,
-    total_amount: true
+    total_amount: true,
+
+    payments: {
+        select: paymentRepository.paymentSelect
+    }
 };
 
 const orderDetailsSelect = {
@@ -53,7 +58,7 @@ async function findByIdAndCustomerId(order_id, customer_id) {
 
 
 
-async function createFromCart(customer_id, calculateOrder) {
+async function createFromCart(customer_id, calculateOrder, paymentData) {
 
     return prisma.$transaction(async (tx) => {
 
@@ -105,6 +110,13 @@ async function createFromCart(customer_id, calculateOrder) {
             select: orderDetailsSelect
         });
 
+        // Create payment within the same transaction
+            const payment = await paymentRepository.createForOrder(
+              tx,
+             order,
+             paymentData
+          );
+
         // Clear the customer cart
         await tx.cart_items.deleteMany({
             where: {
@@ -122,7 +134,10 @@ async function createFromCart(customer_id, calculateOrder) {
             }
         });
 
-        return order;
+        return {
+             ...order,
+             payments: payment
+            };
 
     }, {
         isolationLevel: 'Serializable'

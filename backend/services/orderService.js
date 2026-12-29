@@ -1,4 +1,5 @@
 const orderRepository = require('../repositories/orderRepository');
+const paymentService = require('./paymentService');
 
 function createError(message, status) {
     const error = new Error(message);
@@ -151,17 +152,22 @@ function calculateOrder(cartItems) {
     };
 }
 
-async function createOrder(customerId) {
+async function createOrder(customerId, paymentInput) {
 
     const customer_id = validateId(
         customerId,
         'Invalid customer ID'
     );
 
+    const paymentData = paymentService.preparePayment(
+        paymentInput
+    );
+
     try {
         const order = await orderRepository.createFromCart(
             customer_id,
-            calculateOrder
+            calculateOrder,
+            paymentData
         );
 
         if (!order) {
