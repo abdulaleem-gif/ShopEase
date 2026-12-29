@@ -328,11 +328,12 @@ test('Create order with discount and clear cart', async (t) => {
         where: { product_id: productId }
     });
 
+    // Verify stock was deducted exactly once
     assert.equal(
         afterCheckout.stock_quantity,
-        beforeCheckout.stock_quantity
+        beforeCheckout.stock_quantity - 2
     );
-    });
+});
 
 function cleanupCheckout(t) {
 
@@ -383,7 +384,10 @@ function cleanupCheckout(t) {
 
             await tx.products.update({
                 where: { product_id: productId },
-                data: { is_active: true }
+                data: {
+                     is_active: true,
+                     stock_quantity: fixtures.product.stock_quantity
+                }
             });
         });
     });
@@ -432,6 +436,56 @@ test('Reject unavailable product during checkout', async (t) => {
 
     assert.equal(orderCount, 1);
     });
+
+test('Reject checkout with insufficient stock', async (t) => {
+
+    cleanupCheckout(t);
+
+    const customerId = fixtures.customer.user_id;
+    const productId = fixtures.product.product_id;
+
+    await prisma.products.update({
+        where: { product_id: productId },
+        data: { stock_quantity: 1 }
+    });
+
+    await prisma.carts.create({
+        data: {
+            customer_id: customerId,
+            cart_items: {
+                create: {
+                    product_id: productId,
+                    quantity: 2
+                }
+            }
+        }
+    });
+
+    const result = await postOrder(customerToken);
+
+    assert.equal(result.status, 409);
+    assert.equal(result.body.error, 'Insufficient stock');
+
+    const product = await prisma.products.findUnique({
+        where: { product_id: productId }
+    });
+
+    assert.equal(product.stock_quantity, 1);
+
+    const orderCount = await prisma.orders.count({
+        where: { customer_id: customerId }
+    });
+
+    assert.equal(orderCount, 1);
+
+    const cart = await prisma.carts.findUnique({
+        where: { customer_id: customerId },
+        include: { cart_items: true }
+    });
+
+    assert.equal(cart.cart_items.length, 1);
+    assert.equal(cart.cart_items[0].quantity, 2);
+});
 
 
 test('Prevent duplicate concurrent checkout', async (t) => {
