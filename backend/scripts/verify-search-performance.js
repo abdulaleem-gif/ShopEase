@@ -1,4 +1,4 @@
-﻿"use strict";
+"use strict";
 
 const { performance } = require("node:perf_hooks");
 
@@ -23,6 +23,34 @@ async function main() {
         throw new Error("Unable to verify product dataset.");
     }
 
+    if (products.length === 0) {
+        throw new Error("Product dataset must not be empty.");
+    }
+
+    function expectedIds(query) {
+        const term = query.toLowerCase();
+
+        return products
+            .filter(product =>
+                [product.product_name, product.description]
+                    .some(value =>
+                        String(value ?? "")
+                            .toLowerCase()
+                            .includes(term)
+                    )
+            )
+            .map(product => Number(product.product_id))
+            .sort((a, b) => a - b);
+    }
+
+    if (!queries.some(query => expectedIds(query).length > 0)) {
+        throw new Error("At least one matching query is required.");
+    }
+
+    if (!queries.some(query => expectedIds(query).length === 0)) {
+        throw new Error("At least one non-matching query is required.");
+    }
+
     console.log("Active product dataset:", products.length);
 
     for (let i = 0; i < TOTAL_REQUESTS; i++) {
@@ -40,6 +68,16 @@ async function main() {
 
             if (!response.ok || !Array.isArray(data)) {
                 throw new Error("Invalid search response");
+            }
+
+            const actualIds = data
+                .map(product => Number(product.product_id))
+                .sort((a, b) => a - b);
+
+            const expected = expectedIds(query);
+
+            if (JSON.stringify(actualIds) !== JSON.stringify(expected)) {
+                throw new Error(`Incorrect search results for query: ${query}`);
             }
 
             durations.push(elapsed);
