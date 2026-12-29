@@ -9,7 +9,7 @@ KAN-30 coordinates unit test coverage across the team.
 
 The feature branch has been updated with the latest main
 branch, including role-based authorization and Docker
-configuration.
+configuration and the KAN-39 security logging fix.
 
 ## Testing Tools
 
@@ -30,6 +30,7 @@ Unit tests do not require a running PostgreSQL database.
 | auth.edge-cases.unit.test.js | Authentication edge cases |
 | userRepository.unit.test.js | Repository unit tests |
 | authorization.unit.test.js | Authentication middleware and role authorization |
+| security.unit.test.js | Sensitive logging regression test |
 | server.test.js | Server smoke tests |
 | auth.integration.test.js | Registration integration tests |
 | auth.login.integration.test.js | Login integration tests |
@@ -67,7 +68,7 @@ node --experimental-test-coverage --test tests/*.unit.test.js
 
 - Verification date: 2026-12-29
 - Branch: feature/KAN-30-unit-tests
-- Merge commit: 46cddd2
+- Merge commit: 7abb376
 - Latest main merged successfully.
 - Merge conflicts: None.
 
@@ -80,26 +81,27 @@ node --experimental-test-coverage --test tests/*.unit.test.js
 | Authentication Edge Cases | 14 |
 | User Repository Unit Tests | 6 |
 | Authorization Unit Tests | 9 |
+| Security Regression Test | 1 |
 | Server Smoke Tests | 1 |
-| Total | 39 |
+| Total | 40 |
 
-- Total unit tests: 38
+- Total unit and security tests: 39
 - Server smoke tests: 1
-- Passed: 39
+- Passed: 40
 - Failed: 0
 - Cancelled: 0
 - Skipped: 0
 - Success rate: 100%
-- Execution time: 3350.46 ms
+- Execution time: 3631.05 ms
 
 ## Code Coverage Results
 
 The coverage command completed successfully.
 
-- Unit tests executed: 38
-- Passed: 38
+- Unit and security tests executed: 39
+- Passed: 39
 - Failed: 0
-- Execution time: 4334.88 ms
+- Execution time: 4836.92 ms
 
 | File | Lines | Branches | Functions |
 |---|---:|---:|---:|
@@ -108,13 +110,26 @@ The coverage command completed successfully.
 | prismaClient.js | 100% | 100% | 100% |
 | userRepository.js | 71.79% | 100% | 66.67% |
 | authService.js | 100% | 91.89% | 100% |
-| Overall reported coverage | 93.17% | 90.63% | 88.89% |
+| authController.js | 12.00% | 100% | 0.00% |
+| healthController.js | 33.33% | 100% | 0.00% |
+| adminAccessRoutes.js | 80.00% | 100% | 0.00% |
+| authRoutes.js | 100% | 100% | 100% |
+| server.js | 75.61% | 42.86% | 28.57% |
+| Overall reported coverage | 79.73% | 86.67% | 47.62% |
 
 Coverage results apply only to the files included in
 the current unit test coverage report.
 
 The coverage scope has expanded following the merge
 with main.
+
+The KAN-39 security regression test expands coverage
+to controllers, routes and server.js. The overall
+coverage percentages are therefore not directly
+comparable with the previous narrower report.
+
+The security regression test verifies that malformed
+JSON does not expose sensitive request data in logs.
 
 The repository now includes findById, which is not
 directly covered by the existing repository unit tests.
@@ -174,6 +189,7 @@ Direct unit test coverage for findById remains pending.
 |---|---|
 | Authentication | Tested |
 | Role-Based Authorization | Tested |
+| Sensitive Data Logging | Regression test passed |
 | User Repository | Tested with remaining coverage gaps |
 | Products | Pending feature owner tests |
 | Categories | Pending feature owner tests |
@@ -200,7 +216,7 @@ requirements and RTM identifiers under KAN-38.
 - [x] Update the branch with the latest main.
 - [x] Complete the merge successfully.
 - [x] Run all unit and server smoke tests.
-- [x] Verify that all 39 tests pass.
+- [x] Verify that all 40 tests pass.
 - [x] Run the unit test coverage report.
 - [x] Update the coverage documentation.
 
