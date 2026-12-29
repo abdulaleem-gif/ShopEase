@@ -1,4 +1,4 @@
-﻿# ShopEase Integration Tests
+# ShopEase Integration Tests
 
 ## Overview
 
@@ -12,7 +12,7 @@ instead of mocked database dependencies.
 
 The feature branch has been updated with the latest
 main, including role-based authorization and Docker
-configuration.
+configuration, KAN-30 unit tests and the KAN-39 security fix.
 
 ## Prerequisites
 
@@ -119,7 +119,7 @@ node --env-file=.env.test --test tests/authorization.integration.test.js
 
 - Verification date: 2026-12-29
 - Branch: feature/KAN-31-integration-tests
-- Merge commit: 1e14ab7
+- Merge commit: e77807c
 - Latest main merged successfully.
 - Merge conflicts: None.
 - Database: shopease_test.
@@ -194,22 +194,22 @@ node --env-file=.env.test --test tests/authorization.integration.test.js
 | Authentication Flow Integration | 6 | 0 |
 | Authorization Integration | 8 | 0 |
 | Total Integration Tests | 23 | 0 |
-| Unit and Server Tests | 19 | 0 |
-| Overall Total | 42 | 0 |
+| Unit and Server Tests | 40 | 0 |
+| Overall Total | 63 | 0 |
 
 ## Execution Summary
 
 | Metric | Result |
 |---|---:|
-| Total tests | 42 |
-| Passed | 42 |
+| Total tests | 63 |
+| Passed | 63 |
 | Failed | 0 |
 | Skipped | 0 |
 | Cancelled | 0 |
 | Success rate | 100% |
-| Unit and server execution time | 2292.23 ms |
-| Integration execution time | 7748.59 ms |
-| Combined execution time | 10040.82 ms |
+| Unit and server execution time | 3884.76 ms |
+| Integration execution time | 7717.54 ms |
+| Combined execution time | 11602.29 ms |
 
 All executed tests passed successfully.
 
@@ -247,32 +247,34 @@ local test database.
 The latest verification run passed all integration
 test assertions.
 
-Independent database verification on 2026-12-29 confirmed zero remaining users in shopease_test after the latest integration test run.
+Independent database verification on 2026-12-29 confirmed zero remaining users in shopease_test after the latest combined run of 63 tests. The result was verified using pgAdmin.
 
 Do not delete unrelated database records.
 
-## Known Security Issue
+## Security Issue Resolution
 
-The malformed JSON integration test correctly
-receives HTTP 400 and passes successfully.
-
-However, the current server error handler logs
-the malformed request body, which may contain
-sensitive information such as passwords.
-
-This issue has been addressed separately under
-KAN-39 in pull request #14:
+The sensitive request logging issue was resolved
+under KAN-39 in pull request #14.
 
 https://github.com/abdulaleem-gif/ShopEase/pull/14
 
-The security fix has not yet been integrated into
-the current KAN-31 branch.
+The fix is now merged into main and integrated
+into the KAN-31 feature branch.
 
-The team must verify sanitized error logging
-after the security fix is merged.
+The malformed JSON integration test returned
+HTTP 400 successfully.
+
+The observed server log was:
+
+    Request failed { status: 400 }
+
+No sensitive request body appeared in the observed log.
+
+The automated security regression test also passed.
 
 Do not include sensitive request bodies or
 credentials in test reports.
+
 
 ## Team Integration Coverage
 
@@ -295,7 +297,7 @@ credentials in test reports.
 | Discounts | Pending |
 | Reviews | Pending |
 | Business Endpoint Authorization | Pending |
-| Sensitive Error Logging | Fix pending integration from KAN-39 |
+| Sensitive Error Logging | Fix integrated and regression test passed |
 
 Each feature owner is responsible for implementing
 integration tests for their own business features.
@@ -314,8 +316,8 @@ under KAN-38.
 - [x] Verify Prisma migration status.
 - [x] Run all unit and server tests.
 - [x] Run all integration tests.
-- [x] Verify 42 out of 42 tests passed.
-- [x] Document the known security issue.
+- [x] Verify 63 out of 63 tests passed.
+- [x] Verify and document the KAN-39 security fix.
 - [x] Update integration testing documentation.
 
 ## Pending Acceptance
@@ -324,13 +326,13 @@ under KAN-38.
 - [ ] Complete remaining feature integration tests.
 - [ ] Verify authorization for all business endpoints.
 - [ ] Verify CRUD operations and order state changes.
-- [ ] Integrate the KAN-39 security fix.
+- [x] Integrate and verify the KAN-39 security fix.
 - [ ] Link test cases to SRS and RTM identifiers.
 - [ ] Complete team review and approval.
 
 ## Conclusion
 
-All 23 integration tests and 19 unit and server
+All 23 integration tests and 40 unit and server
 tests passed successfully after merging main.
 
 The current authentication and authorization
