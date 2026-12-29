@@ -8,9 +8,9 @@
 | Course | Software Engineering Lab |
 | Phase | Phase 2 |
 | Jira Task | KAN-38 |
-| Version | 1.1 - Working Draft |
+| Version | 1.2 - Working Document |
 | Last Updated | 2026-12-29 |
-| Repository Baseline | 27ecfe4 |
+| Repository Baseline | 1fe6d48 |
 | Status | In Progress |
 
 ## 2. Purpose
@@ -47,8 +47,8 @@ The FR and NFR identifiers below are provisional traceability identifiers. They 
 
 | Provisional ID | Requirement | Source | Jira Tickets | Implementation Evidence | Test References | Status |
 |---|---|---|---|---|---|---|
-| FR-01 | Customer registration | Phase 2, p.2 | KAN-34, KAN-26 | PR #5, authService.js | TC-01, TC-02 | Merged - backend |
-| FR-02 | User login | Phase 2, p.2 | KAN-10, KAN-26 | PR #6, authService.js | TC-03, TC-04 | Merged - backend |
+| FR-01 | Customer registration | Phase 2, p.2 | KAN-34, KAN-26 | PR #5, authService.js | TC-01, TC-02, TC-11, TC-12, TC-13 | Merged - backend |
+| FR-02 | User login | Phase 2, p.2 | KAN-10, KAN-26 | PR #6, authService.js | TC-03, TC-04, TC-11, TC-12, TC-13 | Merged - backend |
 | FR-03 | View customer profile | Phase 2, p.2 | KAN-13 | PR #10 | TC-05 | Merged - Verified |
 | FR-04 | Update customer profile | Phase 2, p.2 | Ticket not identified | No verified implementation | PT-01 | Pending |
 | FR-05 | Add products to cart | Phase 2, p.2 | KAN-20, KAN-26, KAN-28 | Customer frontend branch | PT-02 | Partial |
@@ -97,11 +97,11 @@ The following are provisional quality and technical verification areas derived f
 | NFR-04 | Database persistence | KAN-5, KAN-6, KAN-7 | PR #2, #3, #4 | Partial verification |
 | NFR-05 | Deployment portability | KAN-32 | PR #9, Docker Compose | Local verification completed |
 | NFR-06 | Maintainability | KAN-39 | Layered architecture documentation | Review pending |
-| NFR-07 | Automated testability | KAN-30, KAN-31 | Unit and integration tests | Partial coverage |
+| NFR-07 | Automated testability | KAN-30, KAN-31 | PR #11, PR #12; 63/63 tests passed | Partial coverage - verified available tests |
 | NFR-08 | Usability and accessibility | KAN-26, KAN-27, KAN-39 | Customer and admin frontend branches | Verification pending |
 | NFR-09 | Product search latency - SRS NF01 | KAN-36, KAN-39 | Required response time: 2 seconds | Pending search API verification |
 | NFR-10 | Secure configuration | KAN-32, KAN-39 | Environment configuration and Git exclusions | Partial verification |
-| NFR-11 | Safe error handling | KAN-31, KAN-39 | Malformed JSON integration test | Security gap identified |
+| NFR-11 | Safe error handling | KAN-31, KAN-39 | PR #14, TC-13, TC-14 | Merged - Verified |
 
 ## 8. Existing Automated Test References
 
@@ -119,12 +119,16 @@ TC identifiers are local RTM references, not official test identifiers.
 | TC-08 | authorization.integration.test.js | Use current database role instead of old token role; Reject token belonging to deleted user |
 | TC-09 | authorization.unit.test.js | Authentication, token validation, current database role and role-based access tests |
 | TC-10 | server.test.js | starter serves HTML, CSS and JSON; rejects missing routes |
+| TC-11 | auth.edge-cases.unit.test.js | 14 authentication edge-case tests |
+| TC-12 | userRepository.unit.test.js | 6 repository tests |
+| TC-13 | auth.flow.integration.test.js | 6 authentication flow integration tests |
+| TC-14 | security.unit.test.js | Sensitive data logging regression test |
 
 All files listed above are present in the repository baseline.
 
-The baseline contains 36 named tests: 18 unit tests, 17 integration tests and one server test.
+The current baseline contains 63 tests: 39 unit and security tests, 23 integration tests and one server smoke test.
 
-All 36 available baseline tests passed in the recorded local execution. See the baseline verification section.
+All 63 available baseline tests passed in the latest local execution. See Section 16.
 
 ## 9. Planned Test Cases
 
@@ -200,6 +204,9 @@ Registration unit and integration tests passed on baseline 27ecfe4.
 | KAN-10 | #6 | 11dbe04 | User login |
 | KAN-32 | #9 | b2aa2cf | Docker Compose |
 | KAN-13 | #10 | 27ecfe4 | Role-based authorization |
+| KAN-39 | #14 | fc9931a | Security fix and NFR verification |
+| KAN-30 | #11 | 156f41a | Authentication and repository unit tests |
+| KAN-31 | #12 | 1fe6d48 | Authentication integration tests |
 
 Repository: https://github.com/abdulaleem-gif/ShopEase
 
@@ -209,14 +216,14 @@ Repository: https://github.com/abdulaleem-gif/ShopEase
 |---|---|---|
 | KAN-26 | feature/KAN-26-customer-frontend | PR #7 |
 | KAN-27 | feature/KAN-27-admin-dashboard | PR #8 |
-| KAN-30 | feature/KAN-30-unit-tests | PR #11 - Ready for Review; 39/39 tests passed; commit 70610e7 |
-| KAN-31 | feature/KAN-31-integration-tests | Ready for Review; 23/23 integration tests and 19/19 unit and server tests passed; commit 0676ba3 |
+| KAN-30 | feature/KAN-30-unit-tests | PR #11 - Merged; 40/40 unit and server tests passed; commit e1193ab |
+| KAN-31 | feature/KAN-31-integration-tests | PR #12 - Merged; 63/63 combined tests passed; commit 0256235 |
 | KAN-35 | feature/KAN-35-secure-admin-creation | PR #15 (Open); commit 7e8f4bf; secure admin bootstrap and protected POST /api/admin/accounts; 9 unit and 8 integration tests added; merge and test results unverified |
 | KAN-24 | feature/KAN-24-repository-pattern | Commit 0a9ebf7; architecture boundaries |
 | KAN-25 | feature/KAN-25-singleton-pattern | Commit 450c643; singleton documentation and graceful shutdown |
-| KAN-39 | feature/KAN-39-verify-nfr | PR #14; commit 8bb2f8d; 37/37 automated tests passed locally |
+| KAN-39 | feature/KAN-39-verify-nfr | PR #14 - Merged; security regression passed; commit 89c689e; 300/300 historical local health requests passed |
 
-These results relate to separate feature branches and must not be combined into a single current-baseline test result.
+Historical branch results are retained as evidence. The current combined baseline results are recorded separately in Section 16.
 
 ## 13. Implementation Gaps
 
@@ -227,11 +234,11 @@ These results relate to separate feature branches and must not be combined into 
 | GAP-03 | Customer and admin API integration is incomplete | KAN-28 | Integrate and verify actual REST endpoints |
 | GAP-04 | Business feature test coverage is incomplete | KAN-30, KAN-31 | Complete feature-specific tests |
 | GAP-05 | Order state definitions require reconciliation | KAN-21, KAN-27 | Compare implementation with Phase 2 state models |
-| GAP-06 | Sensitive request bodies may appear in error logs | KAN-31, KAN-39 | Fix verified on KAN-39 branch; merge pending |
+| GAP-06 | Sensitive request logging | KAN-31, KAN-39 | Resolved - PR #14 merged and regression test passed |
 | GAP-07 | NF01 target is known; remaining SRS thresholds require confirmation | KAN-39 | Obtain approved quality requirements |
 | GAP-08 | Docker verification by all team members is outstanding | KAN-32 | Record team verification |
 | GAP-09 | Product ownership enforcement is unverified | KAN-37 | Verify server-side ownership rules |
-| GAP-10 | Current merged baseline tests | KAN-30, KAN-31 | Resolved for baseline 27ecfe4 |
+| GAP-10 | Current merged baseline tests | KAN-30, KAN-31 | Resolved for baseline 1fe6d48; 63/63 tests passed |
 | GAP-11 | Simulated payment verification outstanding | KAN-33, KAN-39 | Confirm payment requirements and execute PT-18, PT-19 and PT-26 |
 | GAP-12 | Secure admin creation not merged | KAN-35 | PR #15 confirmed open; verify test results and merge status |
 
@@ -261,9 +268,9 @@ These results relate to separate feature branches and must not be combined into 
 
 ## 16. Current Baseline Verification Results
 
-Verification Date: 2026-12-28
+Verification Date: 2026-12-29
 
-Repository Baseline: `27ecfe4`
+Repository Baseline: `1fe6d48`
 
 ### Automated Test Results
 
@@ -276,7 +283,11 @@ Repository Baseline: `27ecfe4`
 | Authorization Unit Tests | 9 | 9 | 0 |
 | Authorization Integration Tests | 8 | 8 | 0 |
 | Server Test | 1 | 1 | 0 |
-| **Total** | **36** | **36** | **0** |
+| Authentication Edge Cases | 14 | 14 | 0 |
+| User Repository Unit Tests | 6 | 6 | 0 |
+| Authentication Flow Integration | 6 | 6 | 0 |
+| Security Regression Test | 1 | 1 | 0 |
+| **Total** | **63** | **63** | **0** |
 
 ### Execution Commands
 
@@ -295,12 +306,37 @@ npm run test:integration
 
 ### Execution Summary
 
-- Unit and server tests: 19/19 passed.
-- Integration tests: 17/17 passed.
+- Unit and server tests: 40/40 passed.
+- Integration tests: 23/23 passed.
 - Failed tests: 0.
 - Skipped tests: 0.
 - Pass rate: 100%.
-- Combined execution duration: approximately 7.74 seconds.
+- Unit and server duration: 3714.09 ms.
+- Integration duration: 7662.50 ms.
+- Combined execution duration: approximately 11.38 seconds.
+- Security regression: Passed.
+- Malformed JSON returned HTTP 400 with sanitized logging.
+- Previous KAN-31 post-run database verification confirmed zero remaining users.
+
+### Code Coverage Evidence
+
+Recorded under KAN-30, PR #11, commit e1193ab.
+
+| Metric | Coverage |
+|---|---:|
+| Lines | 79.73% |
+| Branches | 86.67% |
+| Functions | 47.62% |
+
+These historical coverage results apply to the
+files included in the KAN-30 coverage report.
+They do not establish full application coverage.
+
+References:
+
+- backend/tests/README.md
+- backend/tests/INTEGRATION.md
+- docs/NFR-verification.md
 
 ### Traceability Status Updates
 
@@ -310,7 +346,9 @@ npm run test:integration
 - NFR-01: Authentication tests passed.
 - NFR-02: Role-based authorization tests passed.
 - NFR-03: Registration password protection tests passed.
-- GAP-10: Resolved for repository baseline 27ecfe4.
+- NFR-11: Sensitive data logging fix merged and verified.
+- GAP-06: Resolved for the identified logging vulnerability.
+- GAP-10: Resolved for repository baseline 1fe6d48.
 
 Current baseline verification is complete for the available automated tests.
 
@@ -321,8 +359,7 @@ These results do not establish full system coverage. Remaining business features
 The RTM records available requirements, Jira mappings,
 implementation evidence and automated test results.
 
-All 36 available baseline tests passed. Additional branch
-results are documented separately and are not merged results.
+All 63 available baseline tests passed. PR #11, PR #12 and PR #14 are merged into main. The current RTM records their implementation and verification evidence.
 
 Payment and product ownership test cases remain planned.
 Their exact acceptance criteria require confirmation.
