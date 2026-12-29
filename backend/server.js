@@ -1,3 +1,4 @@
+
 const authRoutes = require('./routes/authRoutes');
 const express = require('express');
 const http = require('node:http');
@@ -6,6 +7,7 @@ const healthController = require('./controllers/healthController');
 const adminAccessRoutes = require('./routes/adminAccessRoutes');
 const categoryRoutes = require('./routes/categoryRoutes');
 const productRoutes = require('./routes/productRoutes');
+const cartRoutes = require('./routes/cartRoutes');
 
 function createServer() {
     const app = express();
@@ -25,6 +27,9 @@ function createServer() {
 
     // Products API
     app.use('/api/products', productRoutes);
+
+    // Shopping Cart API
+    app.use('/api/cart', cartRoutes);
 
     // Front-End
     app.get(['/', '/index.html'], (req, res) => {
