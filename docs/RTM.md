@@ -372,3 +372,85 @@ integration testing and team approval are outstanding.
 
 KAN-38 remains In Progress until final traceability
 and team verification are completed.
+
+## 18. KAN-28 Integration Verification Update
+
+Verification date: 2026-12-30.
+
+Application baseline: 316e7f7.
+
+Branch: feature/KAN-28-rest-api-integration.
+
+### Latest Automated Verification
+
+| Test Category | Total | Passed | Failed |
+|---|---:|---:|---:|
+| Unit and Server Tests | 135 | 135 | 0 |
+| Integration Tests | 44 | 44 | 0 |
+| Total | 179 | 179 | 0 |
+
+Pass rate: 100%.
+
+Skipped and cancelled tests: 0.
+
+### Feature Verification Evidence
+
+| Feature | Jira | Verification Status |
+|---|---|---|
+| Customer Frontend | KAN-26 | Available REST APIs integrated |
+| Admin Dashboard | KAN-27 | Partial API integration |
+| REST API Integration | KAN-28 | In Progress |
+| Unit Testing | KAN-30 | 135 tests passed |
+| Integration Testing | KAN-31 | 44 tests passed |
+| Docker Compose | KAN-32 | Local build and health verified |
+| Simulated Payments | KAN-33 | Available automated tests passed |
+| Secure Admin Creation | KAN-35 | Available automated tests passed |
+| Repository Pattern | KAN-24 | Architecture test passed |
+| Product Search | KAN-36 | Local search API verified |
+| Product Ownership | KAN-37 | Pending verification |
+| NFR Verification | KAN-39 | NF01 local test passed |
+
+### NF01 Performance Evidence
+
+- Search requests: 100.
+- Successful requests: 100.
+- Failed requests: 0.
+- Active product dataset: 3.
+- Average response time: 4.42 ms.
+- Maximum response time: 8.64 ms.
+- Required threshold: 2000 ms.
+- Requests exceeding threshold: 0.
+- Verification script commit: c109ac2.
+
+NF01 passed under the tested local conditions.
+
+### Updated Gap Status
+
+| Gap | Updated Status |
+|---|---|
+| GAP-03 | Partial API integration completed |
+| GAP-04 | 179 automated tests passed; remaining coverage gaps exist |
+| GAP-05 | Order lifecycle reconciliation pending |
+| GAP-07 | NF01 local verification passed; remaining SRS criteria pending |
+| GAP-08 | Team-wide Docker verification pending |
+| GAP-09 | Product ownership verification pending |
+| GAP-10 | 179 tests passed at integration baseline 316e7f7 |
+| GAP-11 | Simulated payment tests passed; complete security verification pending |
+| GAP-12 | Secure admin creation integrated locally and tested |
+
+### Remaining Acceptance Criteria
+
+- Complete admin order management integration.
+- Verify inventory validation during checkout.
+- Verify product ownership enforcement.
+- Complete discount and review integration coverage.
+- Verify all frontend workflows.
+- Confirm official SRS identifiers.
+- Complete team review and approval.
+
+The historical baseline results remain valid.
+
+These results apply to the local integration branch
+and do not establish full system acceptance.
+
+KAN-38 remains In Progress.
