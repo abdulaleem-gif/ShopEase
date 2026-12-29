@@ -1,9 +1,9 @@
 
 "use strict";
 
-// API endpoints - pending backend confirmation
+// Discount management API endpoints
 const DISCOUNT_ENDPOINT = "/admin/discounts";
-const PRODUCT_ENDPOINT = "/admin/products";
+const PRODUCT_ENDPOINT = "/products";
 
 let discounts = [];
 let discountOperationPending = false;
@@ -113,7 +113,7 @@ async function loadDiscounts() {
     );
 
     try {
-        const data = await apiRequest(DISCOUNT_ENDPOINT);
+        const data = await apiRequest("/discounts");
 
         discounts = extractRecords(data, "discounts");
 
@@ -140,7 +140,7 @@ function renderDiscounts(items) {
         showTableMessage(
             discountsTable,
             7,
-            "No discounts found."
+            "No currently active discounts found."
         );
 
         return;
@@ -388,6 +388,15 @@ async function performSaveDiscount(event) {
         return;
     }
 
+    if (!id && !discount.is_active) {
+        showStatus("New discounts must be enabled.", "error");
+        return;
+    }
+
+    if (!id) {
+        delete discount.is_active;
+    }
+
     discount.start_date = start.toISOString();
     discount.end_date = end.toISOString();
 
@@ -403,7 +412,7 @@ async function performSaveDiscount(event) {
             : DISCOUNT_ENDPOINT;
 
         await apiRequest(endpoint, {
-            method: id ? "PATCH" : "POST",
+            method: id ? "PUT" : "POST",
             body: JSON.stringify(discount)
         });
 
@@ -518,7 +527,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     cancelEditBtn.addEventListener(
         "click",
-        resetDiscountForm
+        () => { if (!discountOperationPending) resetDiscountForm(); }
     );
 
     saveDiscountBtn.disabled = true;
