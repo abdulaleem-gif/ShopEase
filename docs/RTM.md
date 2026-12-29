@@ -454,3 +454,30 @@ These results apply to the local integration branch
 and do not establish full system acceptance.
 
 KAN-38 remains In Progress.
+
+## 19. Latest Integration Verification Evidence
+
+Automated test baseline: b6a3851 (merged application code).
+Docker fix: 9e1fdf4.
+Search verification script: d207b1a.
+
+| Requirement Area | Evidence | Status |
+|---|---|---|
+| KAN-24 Repository Pattern | Architecture test passed | Locally verified |
+| KAN-25 Singleton Pattern | Shared Prisma instance test passed | Locally verified |
+| KAN-30 Unit and Server Tests | 136/136 passed | Locally verified |
+| KAN-31 Integration Tests | 44/44 passed | Locally verified |
+| KAN-32 Docker | Graceful shutdown and restart passed | Locally verified |
+| KAN-36 Search | 100/100 search responses matched expected IDs | Locally verified |
+| NF01 Search Performance | Maximum 8.71 ms against 2000 ms | Locally verified |
+
+Total automated tests: 180 passed, zero failed,
+zero skipped and zero cancelled.
+
+Remaining gaps include inventory consistency,
+administrator order management, product ownership,
+complete integration coverage, frontend end-to-end
+verification and official SRS traceability.
+
+KAN-28 and KAN-38 remain In Progress pending team review
+and completion of outstanding requirements.
