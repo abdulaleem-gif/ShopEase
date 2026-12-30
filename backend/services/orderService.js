@@ -1,12 +1,9 @@
-const { calculateUnitPrice, formatCents } = require('./pricingService');
 const orderRepository = require('../repositories/orderRepository');
 const paymentService = require('./paymentService');
+const createError = require('../utils/createError');
+const { calculateOrder } = require('./orderPricing');
 
-function createError(message, status) {
-    const error = new Error(message);
-    error.status = status;
-    return error;
-}
+
 
 // Validate IDs
 function validateId(value, message) {
@@ -61,41 +58,6 @@ async function getCustomerOrderById(customerId, orderId) {
     return order;
 }
 
-function calculateOrder(cartItems) {
-
-    let total = 0n;
-
-    const items = cartItems.map(item => {
-
-        if (!item.products.is_active) {
-            throw createError('Product is unavailable', 409);
-        }
-
-        if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
-            throw createError('Invalid quantity', 400);
-        }
-
-        const unitPrice = calculateUnitPrice(item.products);
-
-        total += unitPrice * BigInt(item.quantity);
-
-        return {
-            product_id: item.product_id,
-            quantity: item.quantity,
-            unit_price: formatCents(unitPrice)
-        };
-    });
-
-    // PostgreSQL NUMERIC(12, 2) limit
-    if (total > 999999999999n) {
-        throw createError('Order amount exceeds limit', 400);
-    }
-
-    return {
-        total_amount: formatCents(total),
-        items
-    };
-}
 
 async function createOrder(customerId, paymentInput) {
 

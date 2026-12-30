@@ -1,5 +1,6 @@
 const prisma = require('./prismaClient');
 const paymentRepository = require('./paymentRepository');
+const createError = require('../utils/createError');
 
 const orderSelect = {
     order_id: true,
@@ -116,9 +117,7 @@ async function createFromCart(customer_id, calculateOrder, paymentData) {
             });
 
             if (updated.count !== 1) {
-                const error = new Error('Insufficient stock');
-                error.status = 409;
-                throw error;
+                throw createError('Insufficient stock', 409);
             }
         }
 

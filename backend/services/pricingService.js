@@ -1,8 +1,4 @@
-function createError(message, status) {
-    const error = new Error(message);
-    error.status = status;
-    return error;
-}
+const createError = require('../utils/createError');
 
 function toCents(value) {
     const text = String(value);

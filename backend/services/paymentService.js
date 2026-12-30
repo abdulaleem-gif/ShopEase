@@ -1,10 +1,5 @@
 const mockCardProvider = require('./mockCardProvider');
-
-function createError(message, status) {
-    const error = new Error(message);
-    error.status = status;
-    return error;
-}
+const createError = require('../utils/createError');
 
 function preparePayment(input = {}) {
 
