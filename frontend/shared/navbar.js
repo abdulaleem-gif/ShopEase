@@ -20,6 +20,10 @@
         const session = ShopEaseAuth.getSession();
         const loggedIn = session !== null;
 
+        const isAdmin = session?.user?.role === 'admin';
+
+        const isCustomer = session?.user?.role === 'customer';
+
         const loginLink =
             document.getElementById('login-link');
 
@@ -47,8 +51,29 @@
 
         setVisible(userName, loggedIn);
         setVisible(logoutLink, loggedIn);
-        setVisible(ordersLink, loggedIn);
-        setVisible(viewOrders, loggedIn);
+        setVisible(ordersLink, isCustomer);
+        setVisible(viewOrders, isCustomer);
+
+const cartLink = document.querySelector(
+    'nav a[href="cart.html"], nav a[href="/cart.html"]'
+);
+
+setVisible(cartLink, !isAdmin);
+
+let adminLink = document.getElementById('admin-dashboard-link');
+
+if (!adminLink && logoutLink) {
+
+    adminLink = document.createElement('a');
+
+    adminLink.id = 'admin-dashboard-link';
+    adminLink.href = '/admin/index.html';
+    adminLink.textContent = 'Admin Dashboard';
+
+    logoutLink.before(adminLink);
+}
+
+setVisible(adminLink, isAdmin);
 
         if (userName) {
             userName.textContent = loggedIn

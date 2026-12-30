@@ -250,6 +250,16 @@ document.getElementById('add-to-cart-form')
 
         event.preventDefault();
 
+       if (ShopEaseAuth.getUser()?.role === 'admin') {
+
+    cartMessage.textContent =
+        'Shopping cart is available to customers only.';
+
+    cartMessage.className = 'error-message';
+
+    return;
+} 
+
         if (addingToCart || cartButton.disabled) {
             return;
         }

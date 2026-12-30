@@ -88,6 +88,11 @@ async function loadCart() {
 
     const session = ShopEaseAuth.getSession();
 
+    if (session?.user?.role === 'admin') {
+    window.location.replace('/admin/index.html');
+    return false;
+}
+
     if (!session) {
 
         showLoginState();

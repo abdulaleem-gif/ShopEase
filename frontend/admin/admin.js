@@ -422,23 +422,20 @@ function renderDashboardOrders(orders) {
     recentOrders.forEach(order => {
         const row = document.createElement("tr");
 
-        const customer =
-            order.customer_name ||
-            order.user?.full_name ||
-            order.users?.full_name ||
-            order.full_name ||
-            "-";
+        const ownership = order.owns_entire_order === true
+            ? "Fully Owned"
+            : "Shared Order";
 
-        const amount = Number(order.total_amount);
+        const amount = Number(order.owner_subtotal);
 
         const total =
-            order.total_amount != null &&
+             order.owner_subtotal != null &&
             Number.isFinite(amount)
-                ? amount.toFixed(2)
-                : "-";
+              ? amount.toFixed(2)
+               : "-";
 
         row.appendChild(createCell(order.order_id));
-        row.appendChild(createCell(customer));
+        row.appendChild(createCell(ownership));
         row.appendChild(createCell(total));
         row.appendChild(createCell(order.order_status ?? order.status));
         row.appendChild(
@@ -469,7 +466,7 @@ async function loadDashboard() {
             id: "totalCategories"
         },
         {
-            endpoint: "/discounts",
+            endpoint: "/admin/discounts",
             key: "discounts",
             id: "activeDiscounts"
         },
@@ -477,7 +474,7 @@ async function loadDashboard() {
             endpoint: "/admin/orders",
             key: "orders",
             id: "totalOrders"
-        }
+      }
     ];
 
     resources.forEach(resource => {
