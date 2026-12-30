@@ -534,3 +534,61 @@ reliability have not been verified.
 
 KAN-39 remains In Progress pending remaining
 verification and team acceptance.
+
+## 17. Checkout Reliability and Data Consistency
+
+Date: 2026-12-30.
+Tested baseline: f0ce99f.
+
+### Automated Regression Results
+
+| Metric | Result |
+|---|---:|
+| Unit and Server Tests | 136 |
+| Integration Tests | 46 |
+| Total Passed | 182 |
+| Failed | 0 |
+| Skipped | 0 |
+| Cancelled | 0 |
+| Pass Rate | 100% |
+| Combined Duration | 14.45 seconds |
+
+### Data Consistency Verification
+
+| Scenario | Result |
+|---|---|
+| Atomic stock deduction | PASS |
+| Insufficient stock rejection | PASS |
+| Duplicate concurrent checkout prevention | PASS |
+| Two customers competing for the last item | PASS |
+| Stock preservation after declined payment | PASS |
+| Stock rollback after payment persistence failure | PASS |
+| Cart clearing after successful checkout | PASS |
+
+The order, inventory update, payment persistence and cart
+clearing operations execute within a database transaction.
+
+Simulated card payments do not charge real money.
+
+### Local Deployment Verification
+
+- Docker image build completed successfully.
+- PostgreSQL container healthy.
+- Backend health endpoint returned status ok.
+- No pending database migrations.
+- Product search returned the expected Wireless Mouse record.
+
+### Limitations
+
+The earlier NF01 performance results remain valid only
+for their original local test conditions.
+
+The concurrency tests establish correctness for the tested
+checkout scenarios, not general load capacity.
+
+Complete browser checkout verification, production
+reliability, large-dataset performance, product ownership,
+complete security verification and team acceptance
+remain pending.
+
+KAN-39 remains In Progress.
