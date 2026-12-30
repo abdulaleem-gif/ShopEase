@@ -73,10 +73,38 @@ function createReview(data) {
     });
 }
 
+function findByAdminId(admin_id) {
+    return prisma.reviews.findMany({
+        where: {
+            products: {
+                is: {
+                    owner_admin_id: admin_id
+                }
+            }
+        },
+        select: {
+            review_id: true,
+            product_id: true,
+            rating: true,
+            comment: true,
+            review_date: true,
+            products: {
+                select: {
+                    product_name: true
+                }
+            }
+        },
+        orderBy: {
+            review_date: 'desc'
+        }
+    });
+}
+
 module.exports = {
     findProductById,
     findAllByProductId,
     getRatingSummary,
     findCustomerPurchase,
-    createReview
+    createReview,
+    findByAdminId
 };
