@@ -3,7 +3,7 @@
 
 const CART_API = '/api/cart';
 const ORDER_API = '/api/orders';
-const ORDER_API_AVAILABLE = false;
+const ORDER_API_AVAILABLE = true;
 
 const loadingState = document.getElementById('loading-state');
 const errorState = document.getElementById('error-state');
@@ -403,6 +403,8 @@ checkoutForm.addEventListener(
             orderData.simulation_result = result;
         }
 
+        let paymentDeclined = false;
+
         submitting = true;
 
         placeOrderButton.disabled = true;
@@ -469,6 +471,7 @@ checkoutForm.addEventListener(
 
                 checkoutMessage.className = 'error-message';
 
+                paymentDeclined = true;
                 return;
             }
 
@@ -509,6 +512,19 @@ checkoutForm.addEventListener(
                 'Place Order';
 
             placeOrderButton.disabled = true;
+
+            if (
+                paymentDeclined &&
+                ShopEaseAuth.getToken() === session.token
+            ) {
+                await loadCheckout();
+
+                if (!placeOrderButton.disabled) {
+                    checkoutMessage.textContent =
+                        'Payment declined. No order was created. You can try again.';
+                    checkoutMessage.className = 'error-message';
+                }
+            }
 
         }
 
