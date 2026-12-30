@@ -321,3 +321,55 @@ Previous results remain valid for their original baselines.
 
 Complete business integration coverage, inventory consistency,
 frontend end-to-end testing and team acceptance remain pending.
+
+## Final Local Checkout Regression - 2026-12-30
+
+Tested application baseline: f0ce99f.
+Stock integration: 05ca005.
+Additional checkout tests: 4c19825.
+Whitespace-only follow-up: 89aaec7.
+
+| Test Category | Passed | Failed |
+|---|---:|---:|
+| Unit and Server Tests | 136 | 0 |
+| Integration Tests | 46 | 0 |
+| Total | 182 | 0 |
+
+- Pass rate: 100%.
+- Skipped: 0.
+- Cancelled: 0.
+- Unit and server duration: 5423.659 ms.
+- Integration duration: 9030.2204 ms.
+- Combined duration: approximately 14.45 seconds.
+
+### Verified Checkout Scenarios
+
+- Atomic stock deduction.
+- Insufficient stock rejection.
+- Successful simulated card payment.
+- Declined payment without stock deduction.
+- Stock rollback when payment persistence fails.
+- Duplicate concurrent checkout prevention.
+- Overselling prevention between two customers.
+- Cart clearing after successful checkout.
+- Customer order ownership.
+
+The checkout frontend is enabled and includes
+cart revalidation after a declined simulated payment.
+
+### Remaining Verification
+
+- Complete browser checkout verification.
+- Product ownership enforcement.
+- Administrator order management.
+- Remaining business integration coverage.
+- Updated application-wide code coverage.
+- Team review and acceptance.
+
+Run automated tests using the separate test database.
+
+    npm run test:prepare
+    npm test
+    npm run test:integration
+
+Historical results remain valid for their original baselines.
