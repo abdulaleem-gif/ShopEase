@@ -80,6 +80,11 @@ function showLoginState() {
 
 async function loadCheckout() {
 
+    if (session?.user?.role === 'admin') {
+    window.location.replace('/admin/index.html');
+    return;
+}
+
     if (submitting || orderPlaced || confirmationPending) {
         return;
     }

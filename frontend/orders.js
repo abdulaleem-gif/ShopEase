@@ -117,6 +117,11 @@ async function loadOrders() {
 
     const session = ShopEaseAuth.getSession();
 
+    if (session?.user?.role === 'admin') {
+    window.location.replace('/admin/index.html');
+    return;
+}
+
     if (!session) {
 
         showLoginState();

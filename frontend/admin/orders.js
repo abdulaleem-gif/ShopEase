@@ -7,6 +7,16 @@ const ORDER_ENDPOINT = "/admin/orders";
 let orders = [];
 let detailsRequestId = 0;
 let orderUpdatePending = false;
+let selectedOrder = null;
+
+const allowedTransitions = {
+    pending: ["confirmed"],
+    confirmed: ["shipped"],
+    shipped: ["delivered"],
+    delivered: [],
+    cancelled: []
+};
+
 
 const ordersTable = document.getElementById("ordersTable");
 const searchInput = document.getElementById("searchInput");
@@ -31,12 +41,10 @@ function formatPrice(value) {
 }
 
 // Get customer name
-function getCustomerName(order) {
-    return order.customer_name || order.customer?.full_name ||
-        order.user?.full_name ||
-        order.users?.full_name ||
-        order.full_name ||
-        "—";
+function getOwnershipLabel(order) {
+    return order.owns_entire_order === true
+        ? "Fully Owned"
+        : "Shared Order";
 }
 
 // Update order statistics
@@ -154,15 +162,15 @@ function renderOrders(items) {
         );
 
         row.appendChild(
-            createCell(getCustomerName(order))
+            createCell(getOwnershipLabel(order))
         );
 
         row.appendChild(
-            createCell(formatPrice(order.total_amount))
+            createCell(formatPrice(order.owner_subtotal))
         );
 
         row.appendChild(
-            createCell(order.payment_status ?? order.payment?.payment_status ?? order.payments?.payment_status ?? "Unknown")
+              createCell(order.order_items?.length ?? 0)
         );
 
         const statusCell = createCell((order.order_status ?? order.status));
@@ -229,13 +237,9 @@ function filterOrders() {
 
     const filtered = orders.filter(order => {
         const matchesSearch =
-            String(order.order_id)
-                .toLowerCase()
-                .includes(query) ||
-
-            getCustomerName(order)
-                .toLowerCase()
-                .includes(query);
+         String(order.order_id)
+          .toLowerCase()
+           .includes(query);
 
         const matchesStatus =
             !selectedStatus ||
@@ -313,6 +317,11 @@ function renderOrderItems(items) {
 
 // Clear order details
 function clearOrderDetails() {
+
+    selectedOrder = null;
+
+    document.getElementById("newOrderStatus").disabled = true;
+
     [
         "detailOrderId",
         "detailCustomer",
@@ -333,6 +342,40 @@ function clearOrderDetails() {
         4,
         "Loading order items..."
     );
+}
+
+function configureStatusUpdate(order) {
+
+    selectedOrder = order;
+
+    const select = document.getElementById("newOrderStatus");
+
+    select.replaceChildren(
+        new Option("Select next status", "")
+    );
+
+    updateStatusBtn.disabled = true;
+    select.disabled = true;
+
+    if (order.owns_entire_order !== true) {
+        return "Shared orders are read-only.";
+    }
+
+    const nextStatuses =
+        allowedTransitions[order.order_status] ?? [];
+
+    if (nextStatuses.length === 0) {
+        return "No further status updates are allowed.";
+    }
+
+    nextStatuses.forEach(status => {
+        select.appendChild(new Option(status, status));
+    });
+
+    select.disabled = false;
+    updateStatusBtn.disabled = false;
+
+    return "Select the next order status.";
 }
 
 // View order details
@@ -366,14 +409,14 @@ async function viewOrderDetails(orderId) {
         document.getElementById("detailOrderId").textContent =
             order.order_id;
 
-        document.getElementById("detailCustomer").textContent =
-            getCustomerName(order);
+        document.getElementById("detailOwnership").textContent =
+            getOwnershipLabel(order);
 
-        document.getElementById("detailTotal").textContent =
-            formatPrice(order.total_amount);
+        document.getElementById("detailSubtotal").textContent =
+            formatPrice(order.subtotal);
 
         document.getElementById("detailAddress").textContent =
-            order.shipping_address || "—";
+            order.order_items?.length ?? 0
 
         document.getElementById("selectedOrderId").value =
             order.order_id;
@@ -385,9 +428,8 @@ async function viewOrderDetails(orderId) {
             order.items ?? order.order_items
         );
 
-        updateStatusBtn.disabled = true;
-
-        detailsStatus.textContent = "Order status updates are not available yet.";
+        detailsStatus.textContent =
+             configureStatusUpdate(order);
 
         orderDetailsPanel.scrollIntoView({
             behavior: "smooth"
@@ -435,16 +477,20 @@ async function performUpdateOrderStatus(event) {
     const status =
         document.getElementById("newOrderStatus").value;
 
-    const allowedStatuses = [
-        "pending",
-        "confirmed",
-        "shipped",
-        "delivered",
-        "cancelled"
-    ];
+    const allowedStatuses =
+          allowedTransitions[selectedOrder?.order_status] ?? [];
 
-    if (!orderId || !allowedStatuses.includes(status)) {
-        showStatus("Select a valid order status.", "error");
+    if (
+        !orderId ||
+        selectedOrder?.owns_entire_order !== true ||
+        String(selectedOrder.order_id) !== String(orderId) ||
+        !allowedStatuses.includes(status)
+    ) {
+        showStatus(
+            "Invalid order status transition.",
+            "error"
+        );
+
         return;
     }
 
@@ -465,7 +511,9 @@ async function performUpdateOrderStatus(event) {
             `${ORDER_ENDPOINT}/${encodeURIComponent(orderId)}/status`,
             {
                 method: "PATCH",
-                body: JSON.stringify({ status })
+                body: JSON.stringify({
+                 order_status: status
+                }),
             }
         );
 

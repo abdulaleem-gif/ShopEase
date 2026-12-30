@@ -393,6 +393,101 @@ test('Create order with discount and clear cart', async (t) => {
     );
 });
 
+test('Cart subtotal matches checkout total with active discount', async (t) => {
+
+    cleanupCheckout(t);
+
+    const productId = fixtures.product.product_id;
+    const now = Date.now();
+
+    // Create active, expired and future discounts
+    await prisma.discounts.createMany({
+        data: [
+            {
+                product_id: productId,
+                discount_type: 'percentage',
+                discount_value: '20.00',
+                start_date: new Date(now - 60000),
+                end_date: new Date(now + 3600000),
+                is_active: true
+            },
+            {
+                product_id: productId,
+                discount_type: 'percentage',
+                discount_value: '90.00',
+                start_date: new Date(now - 7200000),
+                end_date: new Date(now - 60000),
+                is_active: true
+            },
+            {
+                product_id: productId,
+                discount_type: 'percentage',
+                discount_value: '80.00',
+                start_date: new Date(now + 3600000),
+                end_date: new Date(now + 7200000),
+                is_active: true
+            }
+        ]
+    });
+
+    // Add a product using the Shopping Cart API
+    const addResponse = await fetch(
+        `${baseURL}/api/cart/items`,
+        {
+            method: 'POST',
+            headers: {
+                Authorization: `Bearer ${customerToken}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                product_id: productId,
+                quantity: 2
+            })
+        }
+    );
+
+    assert.equal(addResponse.status, 200);
+
+    // Retrieve the cart
+    const cartResult = await getRequest(
+        '/api/cart',
+        customerToken
+    );
+
+    assert.equal(cartResult.status, 200);
+
+    const cartSubtotal = cartResult.body.cart.subtotal;
+
+    // Only the active 20% discount should apply
+    assert.equal(cartSubtotal, 80);
+
+    // Create the order
+    const orderResult = await postOrder(customerToken);
+
+    assert.equal(orderResult.status, 201);
+
+    const order = orderResult.body.order;
+
+    // Verify pricing consistency
+    assert.equal(
+        Number(order.total_amount),
+        cartSubtotal
+    );
+
+    assert.equal(
+        Number(order.payments.amount),
+        cartSubtotal
+    );
+
+    // Verify the cart is cleared
+    const emptyCart = await getRequest(
+        '/api/cart',
+        customerToken
+    );
+
+    assert.equal(emptyCart.body.cart.items.length, 0);
+});
+
 function cleanupCheckout(
     t,
     customers = [fixtures.customer],

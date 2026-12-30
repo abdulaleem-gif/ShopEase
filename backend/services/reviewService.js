@@ -103,7 +103,18 @@ async function createProductReview(customerId, productId, reviewData) {
     });
 }
 
+async function getAdminReviews(adminId) {
+
+    const admin_id = validateId(
+        adminId,
+        'Invalid admin ID'
+    );
+
+    return reviewRepository.findByAdminId(admin_id);
+}
+
 module.exports = {
     getProductReviews,
-    createProductReview
+    createProductReview,
+    getAdminReviews
 };

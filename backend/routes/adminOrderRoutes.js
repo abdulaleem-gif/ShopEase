@@ -1,13 +1,24 @@
 const express = require('express');
-const { authenticate } = require('../middlewares/authMiddleware');
-const { authorizeRoles } = require('../middlewares/roleMiddleware');
-const adminOrderController = require('../controllers/adminOrderController');
+
+const adminOrderController =
+    require('../controllers/adminOrderController');
+
+const { authenticate } =
+    require('../middlewares/authMiddleware');
+
+const { authorizeRoles } =
+    require('../middlewares/roleMiddleware');
 
 const router = express.Router();
 
-router.use(authenticate, authorizeRoles('admin'));
+router.use(authenticate);
+router.use(authorizeRoles('admin'));
 
-router.get('/', adminOrderController.getAllOrders);
+router.get('/', adminOrderController.getOrders);
+
 router.get('/:id', adminOrderController.getOrderById);
 
+router.patch('/:id/status', adminOrderController.updateOrderStatus);
+
 module.exports = router;
+

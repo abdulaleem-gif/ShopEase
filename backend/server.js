@@ -2,6 +2,7 @@ const prisma = require('./repositories/prismaClient');
 const express = require('express');
 const http = require('node:http');
 const path = require('node:path');
+const adminReviewRoutes = require('./routes/adminReviewRoutes');
 
 // Controllers
 const healthController = require('./controllers/healthController');
@@ -41,6 +42,7 @@ function createServer() {
     app.use('/api/discounts', discountRoutes);
     app.use('/api/admin/discounts', adminDiscountRoutes);
     app.use('/api/admin/orders', require('./routes/adminOrderRoutes'));
+    app.use('/api/admin/reviews', adminReviewRoutes);
 
     // ==============================
     // Customer Frontend

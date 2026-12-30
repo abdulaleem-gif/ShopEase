@@ -1,25 +1,62 @@
 # Backend
 
-The backend will implement the REST API, business logic and data access layers in the ShopEase SRS.
+ShopEase backend implements RESTful APIs using
+Node.js, Express.js, PostgreSQL and Prisma ORM.
 
-- `controllers/`: REST API request and response handling.
-- `services/`: Business rules and application operations.
-- `repositories/`: Database access and persistence.
-- `models/`: Application entities and data models.
-- `tests/`: Backend unit and integration tests.
+## Architecture
 
-Planned authentication: JWT with role-based authorization. The backend uses JavaScript on Node.js, without an external framework for now. Only a technical health endpoint (GET /api/health) and static frontend serving are implemented. Business endpoints, authentication and database integration are future sprint tasks.
+- controllers/: HTTP request and response handling.
+- services/: Business logic and validation.
+- repositories/: Database access and persistence.
+- middlewares/: Authentication and authorization.
+- routes/: REST API endpoint definitions.
+- tests/: Automated unit and integration tests.
+- prisma/: Database schema, migrations and seeding.
 
-## Run locally
+## Implemented Design Patterns
 
-Requires Node.js 20 or newer. From the repository root:
+- Repository Design Pattern.
+- Singleton Design Pattern.
 
-```sh
-cd backend
+## Run Locally
+
+Requirements:
+
+- Node.js 22 recommended.
+- PostgreSQL.
+- Local environment configuration.
+
+From the backend directory:
+
+```bash
+npm ci
+npx prisma generate
+npx prisma migrate deploy
 npm start
 ```
 
-Open http://localhost:3000 to see the starter page. Run `npm test` in the backend directory to check the starter server. No npm dependencies are required.
+Configure the local .env file before starting.
+Never commit credentials or JWT secrets.
+
+## Automated Testing
+
+Unit tests:
+
+```bash
+npm test
+```
+
+Integration tests:
+
+```bash
+npm run test:prepare
+npm run test:integration
+```
+
+Integration tests use the separate shopease_test
+database. Test files run sequentially to reduce
+shared database conflicts.
+
 ### Unit Tests
 Run:
 ```bash
@@ -104,6 +141,53 @@ npm test
 npm run test:integration
 ```
 
+## Product Search and Filtering (KAN-36)
+
+### Endpoint
+
+`GET /api/products`
+
+This is a public endpoint that returns active products and supports searching and filtering.
+
+### Query Parameters
+
+| Parameter | Description | Example |
+|---|---|---|
+| search | Search by product name or description | `search=laptop` |
+| category_id | Filter by category ID | `category_id=2` |
+| min_price | Minimum product price | `min_price=100` |
+| max_price | Maximum product price | `max_price=500` |
+
+All parameters are optional and can be combined.
+
+### Examples
+
+Search by name:
+
+`GET /api/products?search=laptop`
+
+Filter by category:
+
+`GET /api/products?category_id=2`
+
+Filter by price:
+
+`GET /api/products?min_price=100&max_price=500`
+
+Combine filters:
+
+`GET /api/products?search=phone&category_id=2&min_price=200&max_price=800`
+
+### Validation and Results
+
+- Search is case-insensitive and checks product names and descriptions.
+- Only active products are returned.
+- Category IDs must be positive integers.
+- Prices must be valid, non-negative numbers.
+- Minimum price cannot exceed maximum price.
+- An empty search value is treated as no search filter.
+- If no products match, the API returns an empty array.
+- Invalid filter values produce a 400 Bad Request response.
 ## Secure Admin Account Creation (KAN-35)
 
 ### Overview
@@ -211,50 +295,3 @@ Integration tests use the isolated shopease_test database
 and automatically remove temporary accounts.
 
 
-## Product Search and Filtering (KAN-36)
-
-### Endpoint
-
-`GET /api/products`
-
-This is a public endpoint that returns active products and supports searching and filtering.
-
-### Query Parameters
-
-| Parameter | Description | Example |
-|---|---|---|
-| search | Search by product name or description | `search=laptop` |
-| category_id | Filter by category ID | `category_id=2` |
-| min_price | Minimum product price | `min_price=100` |
-| max_price | Maximum product price | `max_price=500` |
-
-All parameters are optional and can be combined.
-
-### Examples
-
-Search by name:
-
-`GET /api/products?search=laptop`
-
-Filter by category:
-
-`GET /api/products?category_id=2`
-
-Filter by price:
-
-`GET /api/products?min_price=100&max_price=500`
-
-Combine filters:
-
-`GET /api/products?search=phone&category_id=2&min_price=200&max_price=800`
-
-### Validation and Results
-
-- Search is case-insensitive and checks product names and descriptions.
-- Only active products are returned.
-- Category IDs must be positive integers.
-- Prices must be valid, non-negative numbers.
-- Minimum price cannot exceed maximum price.
-- An empty search value is treated as no search filter.
-- If no products match, the API returns an empty array.
-- Invalid filter values produce a 400 Bad Request response.
