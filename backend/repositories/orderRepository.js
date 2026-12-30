@@ -70,7 +70,10 @@ async function createFromCart(customer_id, calculateOrder, paymentData) {
 
             include: {
                 cart_items: {
-                    include: {
+                     orderBy: {
+                         product_id: 'asc'
+                    },
+                     include: {
                         products: {
                             include: {
                                 discounts: {
