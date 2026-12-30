@@ -13,4 +13,3 @@ function processPayment(simulationResult = 'success') {
 }
 
 module.exports = { processPayment };
-

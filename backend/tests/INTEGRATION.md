@@ -340,3 +340,224 @@ integration tests are ready for team review.
 
 KAN-31 remains In Progress until the remaining
 team integration tests are implemented and reviewed.
+
+## KAN-28 Integration Baseline - December 30, 2026
+
+Application baseline: 316e7f7.
+
+Branch: feature/KAN-28-rest-api-integration.
+
+### Updated Integration Test Results
+
+| Test Area | Passed | Failed |
+|---|---:|---:|
+| Secure Admin Creation | 8 | 0 |
+| Authentication Flow | 6 | 0 |
+| Registration | 4 | 0 |
+| Login | 5 | 0 |
+| Authorization | 8 | 0 |
+| Orders and Payments | 13 | 0 |
+| Total Integration Tests | 44 | 0 |
+| Unit and Server Tests | 135 | 0 |
+| Overall Total | 179 | 0 |
+
+### Execution Summary
+
+- Passed tests: 179.
+- Failed tests: 0.
+- Skipped tests: 0.
+- Cancelled tests: 0.
+- Pass rate: 100%.
+- Unit and server duration: 5626.6405 ms.
+- Integration duration: 9328.151 ms.
+- Combined duration: approximately 14.95 seconds.
+
+### Additional Verified Scenarios
+
+- Secure administrator creation.
+- Prevention of unauthorized administrator creation.
+- Customer order ownership.
+- Customer order details.
+- Rejection of empty checkout.
+- Order creation with discounts.
+- Cart clearing after successful checkout.
+- Rejection of unavailable products.
+- Prevention of duplicate concurrent checkout.
+- Successful simulated card payment.
+- Declined simulated card payment.
+- Transaction rollback when payment persistence fails.
+
+### Remaining Integration Coverage
+
+- Complete product CRUD integration tests.
+- Complete category CRUD integration tests.
+- Shopping cart integration tests.
+- Discount management integration tests.
+- Product review integration tests.
+- Product ownership authorization.
+- Inventory validation and stock consistency.
+- Administrator order management.
+- Complete frontend end-to-end verification.
+
+### Reproduction
+
+Run from the backend directory:
+
+    npm run test:prepare
+    npm test
+    npm run test:integration
+
+Use only the separate shopease_test database.
+
+The historical results remain valid for their original
+repository baselines.
+
+All 179 available automated tests passed on the
+integration baseline. This does not establish complete
+system integration coverage or final acceptance.
+
+## Latest KAN-28 Verification
+
+Application baseline: 9e1fdf4.
+
+| Test Category | Passed | Failed |
+|---|---:|---:|
+| Unit and Server Tests | 136 | 0 |
+| Integration Tests | 44 | 0 |
+| Total | 180 | 0 |
+
+- Pass rate: 100%.
+- Skipped tests: 0.
+- Cancelled tests: 0.
+- Unit and server duration: 5594.7329 ms.
+- Integration duration: 9874.1718 ms.
+- Combined duration: approximately 15.47 seconds.
+- Prisma singleton identity test: Passed.
+- Docker graceful shutdown: Passed.
+- Database disconnection: Confirmed.
+- Docker exit code: 0.
+- Backend restart and health check: Passed.
+
+The automated test run was performed before the Docker
+startup command fix. The Docker fix was verified separately.
+
+Previous results remain valid for their original baselines.
+
+Complete business integration coverage, inventory consistency,
+frontend end-to-end testing and team acceptance remain pending.
+
+## Final Local Checkout Regression - 2026-12-30
+
+Tested application baseline: f0ce99f.
+Stock integration: 05ca005.
+Additional checkout tests: 4c19825.
+Whitespace-only follow-up: 89aaec7.
+
+| Test Category | Passed | Failed |
+|---|---:|---:|
+| Unit and Server Tests | 136 | 0 |
+| Integration Tests | 46 | 0 |
+| Total | 182 | 0 |
+
+- Pass rate: 100%.
+- Skipped: 0.
+- Cancelled: 0.
+- Unit and server duration: 5423.659 ms.
+- Integration duration: 9030.2204 ms.
+- Combined duration: approximately 14.45 seconds.
+
+### Verified Checkout Scenarios
+
+- Atomic stock deduction.
+- Insufficient stock rejection.
+- Successful simulated card payment.
+- Declined payment without stock deduction.
+- Stock rollback when payment persistence fails.
+- Duplicate concurrent checkout prevention.
+- Overselling prevention between two customers.
+- Cart clearing after successful checkout.
+- Customer order ownership.
+
+The checkout frontend is enabled and includes
+cart revalidation after a declined simulated payment.
+
+### Remaining Verification
+
+- Complete browser checkout verification.
+- Product ownership enforcement.
+- Administrator order management.
+- Remaining business integration coverage.
+- Updated application-wide code coverage.
+- Team review and acceptance.
+
+Run automated tests using the separate test database.
+
+    npm run test:prepare
+    npm test
+    npm run test:integration
+
+Historical results remain valid for their original baselines.
+
+## Final Local Regression - Admin Integration and Ownership
+
+Date: 2026-12-30.
+Tested baseline: 62475f9.
+
+| Test Suite | Passed | Failed |
+|---|---:|---:|
+| Unit and Server | 166 | 0 |
+| Integration | 69 | 0 |
+| Total | 235 | 0 |
+
+- Pass rate: 100%.
+- Skipped: 0.
+- Cancelled: 0.
+- Unit duration: 6178.3429 ms.
+- Integration duration: 10367.8761 ms.
+- Combined duration: approximately 16.55 seconds.
+
+### Additional Integration Evidence
+
+- Eight administrator order integration tests.
+- Four administrator discount listing and access tests.
+- Seven administrator ownership integration tests.
+- Shared cart and order pricing verification.
+- Concurrent checkout and stock rollback verification.
+
+Ownership tests use isolated fixtures in shopease_test.
+Temporary records are removed after execution.
+
+### Remaining Verification
+
+- Complete browser end-to-end workflows.
+- Administrator order status updates.
+- Shipping address persistence.
+- Application-wide code coverage.
+- Team acceptance.
+
+Historical results remain valid for their original baselines.
+
+
+## Manual Browser Verification - 2026-12-30
+
+Environment: Local Docker deployment.
+Automated regression baseline: 62475f9.
+
+### Manual Verification
+
+- Customer purchase workflow reported successful.
+- Browser verification performed by the developer.
+
+### Automated Regression
+
+- Unit and Server Tests: 166/166 PASS.
+- Integration Tests: 69/69 PASS.
+- Total: 235/235 PASS.
+- Failed: 0.
+
+### Remaining Limitations
+
+- Detailed browser evidence and screenshots are not attached.
+- Administrator order status updates remain pending.
+- Shipping address persistence remains pending.
+- Team review and acceptance remain pending.

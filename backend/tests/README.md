@@ -239,3 +239,137 @@ The current pull request can proceed to team review.
 KAN-30 must remain open until the remaining business
 features have been implemented and tested by the
 responsible feature owners.
+
+## KAN-28 Integration Baseline - December 30, 2026
+
+Application baseline: 316e7f7.
+
+Branch: feature/KAN-28-rest-api-integration.
+
+### Updated Automated Test Results
+
+| Metric | Result |
+|---|---:|
+| Unit and Server Tests | 135 |
+| Passed | 135 |
+| Failed | 0 |
+| Skipped | 0 |
+| Cancelled | 0 |
+| Pass Rate | 100% |
+| Duration | 5626.6405 ms |
+
+### Verified Test Areas
+
+- User registration and login.
+- Authentication edge cases.
+- Role-based authorization.
+- Secure administrator creation.
+- User repository operations.
+- Product management.
+- Category management.
+- Shopping cart operations.
+- Customer order management.
+- Order status transition rules.
+- Simulated payment processing.
+- Product reviews and ratings.
+- Discount management.
+- Sensitive error logging.
+- Server endpoints.
+- Repository architecture boundaries.
+
+### Execution Command
+
+Run from the backend directory:
+
+    npm test
+
+The historical code coverage measurements apply only
+to their original tested baseline.
+
+Updated application-wide coverage has not been measured.
+
+All 135 available unit and server tests passed.
+Additional feature-specific tests and team review
+remain necessary for final acceptance.
+
+## Latest KAN-28 Verification
+
+Application baseline: 9e1fdf4.
+
+| Test Category | Passed | Failed |
+|---|---:|---:|
+| Unit and Server Tests | 136 | 0 |
+| Integration Tests | 44 | 0 |
+| Total | 180 | 0 |
+
+- Pass rate: 100%.
+- Skipped tests: 0.
+- Cancelled tests: 0.
+- Unit and server duration: 5594.7329 ms.
+- Integration duration: 9874.1718 ms.
+- Combined duration: approximately 15.47 seconds.
+- Prisma singleton identity test: Passed.
+- Docker graceful shutdown: Passed.
+- Database disconnection: Confirmed.
+- Docker exit code: 0.
+- Backend restart and health check: Passed.
+
+The automated test run was performed before the Docker
+startup command fix. The Docker fix was verified separately.
+
+Previous results remain valid for their original baselines.
+
+Complete business integration coverage, inventory consistency,
+frontend end-to-end testing and team acceptance remain pending.
+
+## Final Local Checkout Regression - 2026-12-30
+
+Tested application baseline: f0ce99f.
+Stock integration: 05ca005.
+Additional checkout tests: 4c19825.
+Whitespace-only follow-up: 89aaec7.
+
+| Test Category | Passed | Failed |
+|---|---:|---:|
+| Unit and Server Tests | 136 | 0 |
+| Integration Tests | 46 | 0 |
+| Total | 182 | 0 |
+
+- Pass rate: 100%.
+- Skipped: 0.
+- Cancelled: 0.
+- Unit and server duration: 5423.659 ms.
+- Integration duration: 9030.2204 ms.
+- Combined duration: approximately 14.45 seconds.
+
+### Verified Checkout Scenarios
+
+- Atomic stock deduction.
+- Insufficient stock rejection.
+- Successful simulated card payment.
+- Declined payment without stock deduction.
+- Stock rollback when payment persistence fails.
+- Duplicate concurrent checkout prevention.
+- Overselling prevention between two customers.
+- Cart clearing after successful checkout.
+- Customer order ownership.
+
+The checkout frontend is enabled and includes
+cart revalidation after a declined simulated payment.
+
+### Remaining Verification
+
+- Complete browser checkout verification.
+- Product ownership enforcement.
+- Administrator order management.
+- Remaining business integration coverage.
+- Updated application-wide code coverage.
+- Team review and acceptance.
+
+Run automated tests using the separate test database.
+
+    npm run test:prepare
+    npm test
+    npm run test:integration
+
+Historical results remain valid for their original baselines.

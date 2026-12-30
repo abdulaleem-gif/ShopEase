@@ -1,0 +1,221 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>ShopEase | Login</title>
+
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+    <header class="site-header">
+
+        <a class="brand" href="index.html">
+            ShopEase
+        </a>
+
+        <nav aria-label="Main navigation">
+
+            <a href="index.html">Home</a>
+
+            <a href="register.html">Register</a>
+
+        </nav>
+
+    </header>
+
+    <main>
+
+        <section class="auth-card">
+
+            <h1>Welcome Back</h1>
+
+            <p>Login to your ShopEase account.</p>
+
+            <form id="login-form">
+
+                <label for="email">
+                    Email Address
+                </label>
+
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    autocomplete="email"
+                    placeholder="Enter your email"
+                    required
+                >
+
+                <label for="password">
+                    Password
+                </label>
+
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    autocomplete="current-password"
+                    placeholder="Enter your password"
+                    required
+                >
+
+                <button type="submit" class="btn">
+                    Login
+                </button>
+
+                <p id="form-message"
+                   role="status"
+                   aria-live="polite">
+                </p>
+
+            </form>
+
+            <p class="auth-link">
+
+                Don't have an account?
+
+                <a href="register.html">
+                    Create Account
+                </a>
+
+            </p>
+
+        </section>
+
+    </main>
+
+    <footer>
+        ShopEase &middot; Software Engineering Lab
+    </footer>
+
+    <!-- Shared Authentication -->
+    <script src="shared/auth.js"></script>
+
+    <!-- Shared REST API Helper -->
+    <script src="shared/api.js"></script>
+
+    <script>
+
+        'use strict';
+
+        const form =
+            document.getElementById('login-form');
+
+        const message =
+            document.getElementById('form-message');
+
+        const button =
+            form.querySelector('button');
+
+        form.addEventListener(
+            'submit',
+            async (event) => {
+
+                event.preventDefault();
+
+                if (button.disabled) {
+                    return;
+                }
+
+                const email =
+                    document.getElementById('email')
+                        .value.trim();
+
+                const password =
+                    document.getElementById('password')
+                        .value;
+
+                message.textContent = '';
+                message.style.color = 'red';
+
+                if (!email || !password) {
+
+                    message.textContent =
+                        'Please enter your email and password.';
+
+                    return;
+
+                }
+
+                button.disabled = true;
+
+                button.textContent = 'Logging in...';
+
+                let success = false;
+
+                try {
+
+                    const data = await ShopEaseAPI.post(
+                        '/api/auth/login',
+                        {
+                            email,
+                            password
+                        }
+                    );
+
+                    if (!data?.token || !data?.user) {
+
+                        throw new Error(
+                            'Invalid server response.'
+                        );
+
+                    }
+
+                    ShopEaseAuth.saveSession(
+                        data.token,
+                        data.user
+                    );
+
+                    success = true;
+
+                    message.style.color = 'green';
+
+                    message.textContent =
+                        'Login successful!';
+
+                    button.textContent = 'Success!';
+
+                    form.reset();
+
+                    setTimeout(() => {
+
+                       window.location.href =
+                             data.user.role === 'admin'
+                                 ? 'admin/index.html'
+                                 : 'index.html';
+                    }, 1000);
+
+                } catch (error) {
+
+                    message.style.color = 'red';
+
+                    message.textContent =
+                        error.message ||
+                        'Unable to complete login.';
+
+                } finally {
+
+                    if (!success) {
+
+                        button.disabled = false;
+
+                        button.textContent = 'Login';
+
+                    }
+
+                }
+
+            }
+        );
+
+    </script>
+
+</body>
+</html>

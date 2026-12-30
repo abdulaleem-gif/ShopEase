@@ -253,5 +253,3 @@ Allowed transitions:
 ## Related Documentation
 
 - [Payment Management](PAYMENTS.md)
-
-

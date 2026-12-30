@@ -54,7 +54,23 @@ function deleteDiscount(discount_id) {
     });
 }
 
+    async function getAllDiscounts(adminId) {
+    return prisma.discounts.findMany({
+        where: {
+            products: {
+                is: {
+                    owner_admin_id: adminId
+                }
+            }
+        },
+        include: discountInclude,
+        orderBy: {
+            discount_id: 'desc'
+        }
+    });
+}
 module.exports = {
+    getAllDiscounts,
     findActive,
     findById,
     createDiscount,

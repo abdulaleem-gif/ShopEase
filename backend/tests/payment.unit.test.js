@@ -111,4 +111,3 @@ test('Do not trust client payment amount or status', () => {
     assert.equal(result.amount, undefined);
     assert.equal(result.payment_status, 'pending');
 });
-

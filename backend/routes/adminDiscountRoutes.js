@@ -9,6 +9,7 @@ const router = express.Router();
 // Admin-only discount management
 router.use(authenticate, authorizeRoles('admin'));
 
+router.get('/', discountController.getAllDiscounts);
 router.post('/', discountController.createDiscount);
 router.put('/:id', discountController.updateDiscount);
 router.delete('/:id', discountController.deleteDiscount);

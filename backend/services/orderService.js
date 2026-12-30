@@ -58,6 +58,7 @@ async function getCustomerOrderById(customerId, orderId) {
     return order;
 }
 
+
 async function createOrder(customerId, paymentInput) {
 
     const customer_id = validateId(

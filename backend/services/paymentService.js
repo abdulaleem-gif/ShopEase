@@ -57,4 +57,3 @@ function preparePayment(input = {}) {
 }
 
 module.exports = { preparePayment };
-

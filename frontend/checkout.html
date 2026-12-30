@@ -1,0 +1,410 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Checkout | ShopEase</title>
+
+    <link rel="stylesheet" href="styles.css">
+
+</head>
+
+<body>
+
+    <!-- Navigation -->
+
+    <header class="site-header">
+
+        <a class="brand" href="index.html">
+            ShopEase
+        </a>
+
+        <nav aria-label="Main navigation">
+
+            <a href="index.html">Home</a>
+
+            <a href="products.html">Products</a>
+
+            <a href="login.html" id="login-link">
+                Login
+            </a>
+
+            <a href="register.html" id="register-link">
+                Register
+            </a>
+
+            <span id="user-name" hidden></span>
+
+            <a href="#" id="logout-link" hidden>
+                Logout
+            </a>
+
+            <a href="cart.html">Cart</a>
+
+            <a href="orders.html" id="orders-link" hidden>
+                My Orders
+            </a>
+
+        </nav>
+
+    </header>
+
+    <main class="catalog-container">
+
+        <a href="cart.html" class="back-link">
+            &larr; Back to Cart
+        </a>
+
+        <section class="catalog-heading">
+
+            <h1>Checkout</h1>
+
+            <p>Complete your order securely.</p>
+
+        </section>
+
+        <!-- Loading State -->
+
+        <div id="loading-state"
+             class="catalog-state"
+             role="status">
+
+            Loading checkout...
+
+        </div>
+
+        <!-- Login Required -->
+
+        <div id="login-state"
+             class="catalog-state"
+             hidden>
+
+            <h2>Login Required</h2>
+
+            <p>Please login to complete your order.</p>
+
+            <a href="login.html" class="product-button">
+                Login
+            </a>
+
+        </div>
+
+        <!-- Error State -->
+
+        <div id="error-state"
+             class="catalog-state"
+             role="alert"
+             hidden>
+
+            <p id="error-message">
+                Unable to load checkout.
+            </p>
+
+            <button id="retry-button" type="button">
+                Try Again
+            </button>
+
+        </div>
+
+        <!-- Empty Cart State -->
+
+        <div id="empty-state"
+             class="catalog-state"
+             role="status"
+             hidden>
+
+            <h2>Your Cart Is Empty</h2>
+
+            <p>Add products before placing an order.</p>
+
+            <a href="products.html"
+               class="product-button">
+
+                Continue Shopping
+
+            </a>
+
+        </div>
+
+        <!-- Checkout Content -->
+
+        <section id="checkout-content"
+                 class="checkout-layout"
+                 hidden>
+
+            <div class="checkout-form-container">
+
+                <h2>Order Confirmation</h2>
+
+                <form id="checkout-form">
+<p>Shipping details are not supported yet. Payment is simulated.</p>
+<fieldset id="pending-checkout-fields" hidden disabled>
+
+                    <!-- Full Name -->
+
+                    <div class="checkout-field">
+
+                        <label for="full-name">
+                            Full Name
+                        </label>
+
+                        <input type="text"
+                               id="full-name"
+                               name="full_name"
+                               autocomplete="name"
+                               maxlength="100"
+                               required>
+
+                    </div>
+
+                    <!-- Email -->
+
+                    <div class="checkout-field">
+
+                        <label for="email">
+                            Email Address
+                        </label>
+
+                        <input type="email"
+                               id="email"
+                               name="email"
+                               autocomplete="email"
+                               required>
+
+                    </div>
+
+                    <!-- Phone -->
+
+                    <div class="checkout-field">
+
+                        <label for="phone">
+                            Phone Number
+                        </label>
+
+                        <input type="tel"
+                               id="phone"
+                               name="phone"
+                               autocomplete="tel"
+                               maxlength="25"
+                               required>
+
+                    </div>
+
+                    <!-- City -->
+
+                    <div class="checkout-field">
+
+                        <label for="city">
+                            City
+                        </label>
+
+                        <input type="text"
+                               id="city"
+                               name="city"
+                               autocomplete="address-level2"
+                               maxlength="100"
+                               required>
+
+                    </div>
+
+                    <!-- Shipping Address -->
+
+                    <div class="checkout-field">
+
+                        <label for="address">
+                            Shipping Address
+                        </label>
+
+                        <textarea id="address"
+                                  name="shipping_address"
+                                  autocomplete="street-address"
+                                  rows="4"
+                                  maxlength="500"
+                                  required></textarea>
+
+                    </div>
+
+                    <!-- Order Notes -->
+
+                    <div class="checkout-field">
+
+                        <label for="notes">
+                            Order Notes (Optional)
+                        </label>
+
+                        <textarea id="notes"
+                                  name="notes"
+                                  rows="3"
+                                  maxlength="500"></textarea>
+
+                    </div>
+
+                    </fieldset>
+
+<fieldset class="payment-section">
+    <legend>Payment Method</legend>
+
+    <label class="payment-option">
+        <input type="radio"
+               name="payment_method"
+               value="cash_on_delivery"
+               checked required>
+        Cash on Delivery
+    </label>
+
+    <label class="payment-option">
+        <input type="radio"
+               name="payment_method"
+               value="credit_card">
+        Credit Card (Simulated)
+    </label>
+
+    <div id="simulation-options" hidden>
+        <label for="simulation-result">
+            Simulated Payment Result
+        </label>
+
+        <select id="simulation-result"
+                name="simulation_result"
+                disabled>
+            <option value="success">Successful Payment</option>
+            <option value="failure">Declined Payment</option>
+        </select>
+
+        <p>Test payment only. No real money is charged.</p>
+    </div>
+</fieldset>
+<!-- Place Order -->
+
+                    <button type="submit"
+                            id="place-order-button"
+                            class="product-button"
+                            disabled>
+
+                        Place Order
+
+                    </button>
+
+                    <p id="checkout-message"
+                       role="status"
+                       aria-live="polite"></p>
+
+                </form>
+
+            </div>
+
+            <!-- Order Summary -->
+
+            <aside class="cart-summary">
+
+                <h2>Order Summary</h2>
+
+                <div id="checkout-items"></div>
+
+                <hr>
+
+                <div class="summary-row">
+
+                    <span>Items</span>
+
+                    <span id="total-items">0</span>
+
+                </div>
+
+                <div class="summary-row">
+
+                    <span>Subtotal</span>
+
+                    <span id="subtotal">$0.00</span>
+
+                </div>
+
+                <div class="summary-row">
+
+                    <span>Shipping</span>
+
+                    <span id="shipping-price">
+                        Pending
+                    </span>
+
+                </div>
+
+                <hr>
+
+                <div class="summary-row summary-total">
+
+                    <strong>Estimated Total</strong>
+
+                    <strong id="total-price">
+                        $0.00
+                    </strong>
+
+                </div>
+
+                <p class="summary-note">
+
+                    Final prices and charges are
+                    confirmed by the server.
+
+                </p>
+
+            </aside>
+
+        </section>
+
+        <!-- Order Success -->
+
+        <section id="success-state"
+                 class="catalog-state"
+                 role="status"
+                 hidden>
+
+            <h2>Order Placed Successfully!</h2>
+
+            <p>Thank you for shopping with ShopEase.</p>
+
+            <p id="order-number"></p>
+
+            <a href="orders.html"
+               class="product-button">
+
+                View My Orders
+
+            </a>
+
+            <a href="products.html"
+               class="back-link">
+
+                Continue Shopping
+
+            </a>
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+
+    <footer>
+
+        ShopEase &middot; Software Engineering Lab
+
+    </footer>
+
+    <!-- Shared JavaScript -->
+
+<script src="shared/auth.js" defer></script>
+<script src="shared/api.js" defer></script>
+<script src="shared/navbar.js" defer></script>
+
+<!-- Checkout JavaScript -->
+
+<script src="checkout.js" defer></script>
+
+</body>
+</html>

@@ -372,3 +372,291 @@ integration testing and team approval are outstanding.
 
 KAN-38 remains In Progress until final traceability
 and team verification are completed.
+
+## 18. KAN-28 Integration Verification Update
+
+Verification date: 2026-12-30.
+
+Application baseline: 316e7f7.
+
+Branch: feature/KAN-28-rest-api-integration.
+
+### Latest Automated Verification
+
+| Test Category | Total | Passed | Failed |
+|---|---:|---:|---:|
+| Unit and Server Tests | 135 | 135 | 0 |
+| Integration Tests | 44 | 44 | 0 |
+| Total | 179 | 179 | 0 |
+
+Pass rate: 100%.
+
+Skipped and cancelled tests: 0.
+
+### Feature Verification Evidence
+
+| Feature | Jira | Verification Status |
+|---|---|---|
+| Customer Frontend | KAN-26 | Available REST APIs integrated |
+| Admin Dashboard | KAN-27 | Partial API integration |
+| REST API Integration | KAN-28 | In Progress |
+| Unit Testing | KAN-30 | 135 tests passed |
+| Integration Testing | KAN-31 | 44 tests passed |
+| Docker Compose | KAN-32 | Local build and health verified |
+| Simulated Payments | KAN-33 | Available automated tests passed |
+| Secure Admin Creation | KAN-35 | Available automated tests passed |
+| Repository Pattern | KAN-24 | Architecture test passed |
+| Product Search | KAN-36 | Local search API verified |
+| Product Ownership | KAN-37 | Pending verification |
+| NFR Verification | KAN-39 | NF01 local test passed |
+
+### NF01 Performance Evidence
+
+- Search requests: 100.
+- Successful requests: 100.
+- Failed requests: 0.
+- Active product dataset: 3.
+- Average response time: 4.42 ms.
+- Maximum response time: 8.64 ms.
+- Required threshold: 2000 ms.
+- Requests exceeding threshold: 0.
+- Verification script commit: c109ac2.
+
+NF01 passed under the tested local conditions.
+
+### Updated Gap Status
+
+| Gap | Updated Status |
+|---|---|
+| GAP-03 | Partial API integration completed |
+| GAP-04 | 179 automated tests passed; remaining coverage gaps exist |
+| GAP-05 | Order lifecycle reconciliation pending |
+| GAP-07 | NF01 local verification passed; remaining SRS criteria pending |
+| GAP-08 | Team-wide Docker verification pending |
+| GAP-09 | Product ownership verification pending |
+| GAP-10 | 179 tests passed at integration baseline 316e7f7 |
+| GAP-11 | Simulated payment tests passed; complete security verification pending |
+| GAP-12 | Secure admin creation integrated locally and tested |
+
+### Remaining Acceptance Criteria
+
+- Complete admin order management integration.
+- Verify inventory validation during checkout.
+- Verify product ownership enforcement.
+- Complete discount and review integration coverage.
+- Verify all frontend workflows.
+- Confirm official SRS identifiers.
+- Complete team review and approval.
+
+The historical baseline results remain valid.
+
+These results apply to the local integration branch
+and do not establish full system acceptance.
+
+KAN-38 remains In Progress.
+
+## 19. Latest Integration Verification Evidence
+
+Automated test baseline: b6a3851 (merged application code).
+Docker fix: 9e1fdf4.
+Search verification script: d207b1a.
+
+| Requirement Area | Evidence | Status |
+|---|---|---|
+| KAN-24 Repository Pattern | Architecture test passed | Locally verified |
+| KAN-25 Singleton Pattern | Shared Prisma instance test passed | Locally verified |
+| KAN-30 Unit and Server Tests | 136/136 passed | Locally verified |
+| KAN-31 Integration Tests | 44/44 passed | Locally verified |
+| KAN-32 Docker | Graceful shutdown and restart passed | Locally verified |
+| KAN-36 Search | 100/100 search responses matched expected IDs | Locally verified |
+| NF01 Search Performance | Maximum 8.71 ms against 2000 ms | Locally verified |
+
+Total automated tests: 180 passed, zero failed,
+zero skipped and zero cancelled.
+
+Remaining gaps include inventory consistency,
+administrator order management, product ownership,
+complete integration coverage, frontend end-to-end
+verification and official SRS traceability.
+
+KAN-28 and KAN-38 remain In Progress pending team review
+and completion of outstanding requirements.
+
+## 20. Checkout and Inventory Verification
+
+Date: 2026-12-30.
+Tested baseline: f0ce99f.
+
+| Requirement Area | Jira | Evidence | Status |
+|---|---|---|---|
+| Customer Checkout | KAN-26 | Checkout frontend enabled | Browser verification pending |
+| REST Integration | KAN-28 | Customer order and payment APIs connected | Locally integrated |
+| Inventory Consistency | KAN-21 | Atomic stock deduction | Automated tests passed |
+| Concurrent Checkout | KAN-21 | Overselling prevention | Automated tests passed |
+| Payment Processing | KAN-33 | Simulated payment and rollback | Automated tests passed |
+| Unit Testing | KAN-30 | 136/136 tests | Passed |
+| Integration Testing | KAN-31 | 46/46 tests | Passed |
+| Docker Deployment | KAN-32 | Build and health check | Locally verified |
+| Product Search | KAN-36 | Search API returns expected product | Locally verified |
+| Product Ownership | KAN-37 | Additional authorization evidence required | Pending |
+
+### Updated Gap Status
+
+| Gap | Current Evidence |
+|---|---|
+| GAP-03 | Customer checkout enabled; remaining admin APIs pending |
+| GAP-04 | 182 automated tests passed; coverage gaps remain |
+| GAP-05 | Order lifecycle reconciliation pending |
+| GAP-07 | Local NF01 verification passed |
+| GAP-08 | Local Docker verification passed; team verification pending |
+| GAP-09 | Product ownership verification pending |
+| GAP-10 | Latest regression: 182 passed, zero failed |
+| GAP-11 | Simulated payment and stock rollback tests passed |
+| GAP-12 | Secure administrator creation locally verified |
+
+### Acceptance Limitations
+
+Inventory consistency has been verified for the tested
+checkout and concurrency scenarios.
+
+Complete browser workflows, administrator order management,
+product ownership, official SRS traceability and team
+acceptance remain pending.
+
+KAN-28 and KAN-38 remain In Progress.
+
+Historical verification evidence is retained.
+
+## 21. Admin Integration and Ownership Verification
+
+Date: 2026-12-30.
+Tested baseline: 62475f9.
+
+| Requirement | Jira | Evidence | Status |
+|---|---|---|---|
+| Admin Dashboard | KAN-27 | Orders API connected | Integrated |
+| REST API Integration | KAN-28 | Admin orders and discounts | Automated verification passed |
+| Unit Testing | KAN-30 | 166/166 tests | Passed |
+| Integration Testing | KAN-31 | 69/69 tests | Passed |
+| Docker Deployment | KAN-32 | Build and health check | Locally verified |
+| Product Ownership | KAN-37 | Seven ownership integration tests | Passed |
+| Pricing Consistency | KAN-21 | Shared cart and order pricing | Passed |
+
+### Updated Gap Status
+
+| Gap | Latest Evidence |
+|---|---|
+| GAP-03 | Admin order reads and discount management connected |
+| GAP-04 | 235 automated tests passed; coverage gaps remain |
+| GAP-05 | Admin order status updates remain pending |
+| GAP-08 | Local Docker verification passed |
+| GAP-09 | Seven ownership integration tests passed |
+| GAP-10 | 235 passed, zero failed |
+| GAP-11 | Payment and inventory rollback verified |
+
+### Remaining Acceptance Criteria
+
+- Complete browser end-to-end verification.
+- Administrator order status updates.
+- Shipping address persistence.
+- Official SRS traceability.
+- Team review and acceptance.
+
+Existing products without an assigned owner remain read-only
+for administrators until ownership is explicitly assigned.
+
+KAN-28 and KAN-38 remain In Progress.
+
+## 22. Final Integration Update
+
+Date: 2026-12-30.
+
+Main baseline: 2d3eb5a.
+
+Integration branch:
+fix/KAN-28-frontend-api-integration
+
+This section supersedes earlier implementation
+status summaries. Historical test results remain
+valid only for their original baselines.
+
+| Requirement | Jira | Implementation Evidence | Status |
+|---|---|---|---|
+| Repository Pattern | KAN-24 | PR #16 merged | Implemented |
+| Singleton Pattern | KAN-25 | PR #17 merged | Implemented |
+| Secure Admin Creation | KAN-35 | PR #15 merged | Implemented |
+| Product and Category Management | KAN-16, KAN-17 | PR #21 merged | Implemented |
+| Shopping Cart | KAN-20 | cartService.js | Implemented |
+| Customer Order Management | KAN-21 | PR #18 merged | Implemented |
+| Simulated Payments | KAN-33 | PR #18 merged | Implemented |
+| Admin Order Ownership | KAN-21, KAN-37 | adminOrderRepository.js | Implemented |
+| Order Status Transitions | KAN-21 | adminOrderService.js | Implemented |
+| Discount Ownership | KAN-23, KAN-37 | discountRepository.js | Final verification pending |
+| Frontend API Integration | KAN-28 | Customer and admin frontend | Final verification pending |
+| Docker Deployment | KAN-32 | Docker Compose configuration | Final verification pending |
+
+### Remaining Requirements and Limitations
+
+- Customer profile update requires scope confirmation.
+- Order cancellation and refunds are deferred.
+- Shared orders are read-only for administrators.
+- Payment status is independent of delivery status.
+- Shipping address persistence is not implemented.
+- Official SRS requirement identifiers require reconciliation.
+- Final automated and browser verification is pending.
+- Team review and acceptance are pending.
+
+### Final Test Results
+
+Pending execution on the final integration baseline.
+
+## 23. Official SRS Requirements Traceability
+
+Source: Software Eng Lab Phase 2-1.pdf,
+Sections 1.3 and 1.4.
+
+The following identifiers supersede the provisional
+functional requirement identifiers used earlier.
+
+| SRS ID | Requirement | Jira |
+|---|---|---|
+| G01 | Browse prices | KAN-16, KAN-26 |
+| G02 | Browse products | KAN-16, KAN-26 |
+| G03 | View discounts | KAN-23 |
+| G04 | View ratings and offers | KAN-22, KAN-23 |
+| C01 | Customer registration | KAN-34 |
+| C02 | Add products to cart | KAN-20 |
+| C03 | Submit purchase requests | KAN-21 |
+| C04 | Rate and review products | KAN-22 |
+| C05 | Search products | KAN-36 |
+| C06 | Remove products from cart | KAN-20 |
+| A01 | Create administrator accounts | KAN-35 |
+| A02 | Insert products | KAN-16 |
+| A03 | Manage categories | KAN-17 |
+| A04 | Update prices | KAN-16 |
+| A05 | Create discounts | KAN-23 |
+| A06 | Manage customer orders | KAN-21, KAN-37 |
+| A07 | Update product quantities | KAN-16 |
+| A08 | Update discounts | KAN-23 |
+| A09 | Delete discounts | KAN-23 |
+| P01 | Simulated card payment | KAN-33 |
+| P02 | Cash on delivery | KAN-33 |
+
+### Official Non-Functional Requirements
+
+| ID | Requirement | Verification |
+|---|---|---|
+| NF01 | Search response within 2 seconds | Final measurement pending |
+| NF02 | Secure password hashing | bcrypt implemented |
+| NF03 | Encrypted external card transmission | Not applicable to simulated payments |
+| NF04 | Production reliability targets | Not verified in local environment |
+
+### Additional Business Rules
+
+- Admin access to orders, discounts and administrative
+  reviews is restricted by product ownership.
+- Inventory is deducted at checkout rather than when
+  adding products to the cart. Team approval required.
+- Payment status remains independent of delivery status.
+
+Final test execution and team acceptance are pending.

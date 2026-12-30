@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Product Reviews | ShopEase</title>
+
+    <link rel="stylesheet" href="admin.css">
+
+    <script src="admin.js" defer></script>
+    <script src="reviews.js" defer></script>
+</head>
+
+<body>
+
+    <aside class="sidebar">
+        <h2>ShopEase</h2>
+        <p class="sidebar-subtitle">Admin Panel</p>
+
+        <nav>
+            <a href="index.html">Dashboard</a>
+            <a href="products.html">Products</a>
+            <a href="categories.html">Categories</a>
+            <a href="discounts.html">Discounts</a>
+            <a href="orders.html">Orders</a>
+            <a href="reviews.html" class="active">Reviews</a>
+            <a href="../index.html">Back to Store</a>
+        </nav>
+
+        <button id="logoutBtn" class="logout-btn">
+            Logout
+        </button>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h1>Product Reviews</h1>
+                <p>View reviews of your own products</p>
+            </div>
+
+            <div class="admin-profile">
+                <span id="adminName">Admin</span>
+            </div>
+        </header>
+
+        <div id="statusMessage" role="status"></div>
+
+        <section class="panel">
+
+            <h2>Customer Reviews</h2>
+
+            <button id="refreshReviewsBtn" class="btn-primary">
+                Refresh Reviews
+            </button>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Review ID</th>
+                            <th>Product</th>
+                            <th>Rating</th>
+                            <th>Comment</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="reviewsTable">
+                        <tr>
+                            <td colspan="5">
+                                Loading reviews...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

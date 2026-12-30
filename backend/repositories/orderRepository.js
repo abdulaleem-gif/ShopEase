@@ -101,25 +101,25 @@ async function createFromCart(customer_id, calculateOrder, paymentData) {
 
         // Deduct stock atomically
         for (const item of items) {
-       const updated = await tx.products.updateMany({
-            where: {
-               product_id: item.product_id,
-                is_active: true,
-                stock_quantity: {
-                 gte: item.quantity
-               }
-           },
-            data: {
-               stock_quantity: {
-                  decrement: item.quantity
+            const updated = await tx.products.updateMany({
+                where: {
+                    product_id: item.product_id,
+                    is_active: true,
+                    stock_quantity: {
+                        gte: item.quantity
+                    }
+                },
+                data: {
+                    stock_quantity: {
+                        decrement: item.quantity
+                    }
                 }
-          }
-     });
+            });
 
-      if (updated.count !== 1) {
-         throw createError('Insufficient stock', 409);
+            if (updated.count !== 1) {
+                throw createError('Insufficient stock', 409);
+            }
         }
-    }
 
         // Create the order and order items
         const order = await tx.orders.create({

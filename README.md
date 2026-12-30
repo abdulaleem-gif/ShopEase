@@ -283,3 +283,44 @@ Local development verification has been completed.
 
 Verification by all three team members is required
 before final acceptance of KAN-32.
+
+## Docker Graceful Shutdown Update (KAN-32)
+
+Fix commit: 9e1fdf4.
+
+The Docker startup command uses exec to replace
+the shell with the Node.js server after migrations.
+
+This allows Node.js to receive termination signals
+directly and disconnect Prisma during shutdown.
+
+### Reproduce the Verification
+
+Run from the repository root:
+
+    docker compose up -d --build
+    docker compose stop -t 15 backend
+    docker compose logs --tail 30 backend
+    docker inspect shopease-backend-1 --format '{{.State.ExitCode}}'
+    docker compose start backend
+
+Wait until the backend is ready and verify:
+
+    http://127.0.0.1:3000/api/health
+
+### Local Results
+
+- Docker build: Passed.
+- PostgreSQL health: Passed.
+- Graceful shutdown: Passed.
+- Database disconnection: Confirmed.
+- Stop duration: 0.3 seconds.
+- Exit code: 0.
+- Backend restart: Passed.
+- Health API after restart: Passed.
+- Latest automated test baseline: 180/180 passed.
+
+The automated tests were executed before the Docker
+startup command fix, which was verified separately.
+
+Team-wide Docker verification remains pending.

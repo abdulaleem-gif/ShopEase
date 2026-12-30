@@ -40,7 +40,31 @@ async function createProductReview(req, res, next) {
     }
 }
 
+async function getAdminReviews(req, res, next) {
+    try {
+        const reviews =
+            await reviewService.getAdminReviews(
+                req.user.user_id
+            );
+
+        return res.status(200).json({
+            reviews
+        });
+
+    } catch (error) {
+
+        if (error.status === 400) {
+            return res.status(400).json({
+                error: error.message
+            });
+        }
+
+        next(error);
+    }
+}
+
 module.exports = {
     getProductReviews,
-    createProductReview
+    createProductReview,
+    getAdminReviews
 };

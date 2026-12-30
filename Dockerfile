@@ -32,4 +32,4 @@ ENV HOST=0.0.0.0
 EXPOSE 3000
 
 # Apply database migrations and start the server
-CMD ["sh", "-c", "npx prisma migrate deploy && node server.js"]
+CMD ["sh", "-c", "npx prisma migrate deploy && exec node server.js"]

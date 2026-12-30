@@ -1,24 +1,131 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ShopEase | Online Store</title>
-  <link rel="stylesheet" href="styles.css">
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>ShopEase | Online Store</title>
+
+    <link rel="stylesheet" href="styles.css">
 </head>
+
 <body>
-  <header class="site-header"><a class="brand" href="/">ShopEase</a></header>
-  <main>
-    <section class="intro">
-      <p class="label">Online store • Development preview</p>
-      <h1>Welcome to ShopEase</h1>
-      <p>Browse products, manage your shopping cart and place orders when the store is ready.</p>
-    </section>
-    <section class="status">
-      <h2>Project setup</h2>
-      <p>The initial frontend is ready. Product listings, accounts and cart features will be implemented in future sprints.</p>
-    </section>
-  </main>
-  <footer>ShopEase · Software Engineering Lab</footer>
+
+    <header class="site-header">
+
+        <a class="brand" href="index.html">
+            ShopEase
+        </a>
+
+        <nav aria-label="Main navigation">
+
+            <a href="index.html">Home</a>
+
+            <a href="products.html">Products</a>
+
+            <a href="login.html" id="login-link">
+                Login
+            </a>
+
+            <a href="register.html" id="register-link">
+                Register
+            </a>
+
+            <span id="user-name" hidden></span>
+
+            <a href="#" id="logout-link" hidden>
+                Logout
+            </a>
+
+            <a href="cart.html">Cart</a>
+
+            <a href="orders.html" id="orders-link" hidden>
+                My Orders
+            </a>
+
+        </nav>
+
+    </header>
+
+    <main>
+
+        <section class="intro">
+
+            <p class="label">
+                Welcome to ShopEase
+            </p>
+
+            <h1>Shopping made easy.</h1>
+
+            <p>
+                Discover products and enjoy a simple
+                shopping experience.
+            </p>
+
+            <div class="actions">
+
+                <a class="btn" href="products.html">
+                    Shop Now
+                </a>
+
+                <a class="btn secondary"
+                   id="create-account"
+                   href="register.html">
+
+                    Create Account
+
+                </a>
+
+                <a class="btn secondary"
+                   id="view-orders"
+                   href="orders.html"
+                   hidden>
+
+                    View My Orders
+
+                </a>
+
+            </div>
+
+        </section>
+
+        <section class="status">
+
+            <h2>Explore Our Products</h2>
+
+            <p id="product-status" role="status">
+
+                Browse our product catalog and
+                discover available products.
+
+            </p>
+
+            <a class="btn" href="products.html">
+                Browse Products
+            </a>
+
+        </section>
+
+    </main>
+
+    <footer>
+
+        ShopEase &middot; Software Engineering Lab
+
+    </footer>
+
+    <script src="shared/auth.js"></script>
+<script src="shared/api.js"></script>
+<script src="shared/navbar.js"></script>
+
+<script>
+    'use strict';
+
+    ShopEaseNavbar.initialize();
+</script>
+
 </body>
 </html>

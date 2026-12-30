@@ -247,5 +247,3 @@ test('Handle concurrent transaction conflict', async (t) => {
         }
     );
 });
-
-

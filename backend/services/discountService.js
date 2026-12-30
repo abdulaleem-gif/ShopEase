@@ -58,8 +58,11 @@ function checkOwnership(product, adminId) {
     }
 }
 
-async function getActiveDiscounts() {
-    return discountRepository.findActive();
+async function getAllDiscounts(adminId) {
+
+    const ownerId = validateAdminId(adminId);
+
+    return discountRepository.getAllDiscounts(ownerId);
 }
 
 async function createDiscount(data, adminId) {
@@ -192,7 +195,19 @@ async function deleteDiscount(discount_id, adminId) {
     return discountRepository.deleteDiscount(id);
 }
 
+async function getActiveDiscounts() {
+    return discountRepository.findActive();
+}
+
+async function getAllDiscounts(adminId) {
+
+    const ownerId = validateAdminId(adminId);
+
+    return discountRepository.getAllDiscounts(ownerId);
+}
+
 module.exports = {
+    getAllDiscounts,
     getActiveDiscounts,
     createDiscount,
     updateDiscount,

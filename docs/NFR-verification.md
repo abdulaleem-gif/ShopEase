@@ -395,6 +395,360 @@ All 37 automated tests passed after synchronization with main. All 300 requests 
 
 A sensitive data logging vulnerability was identified, corrected, and covered by an automated regression test.
 
-Product search performance, payment security, and production-level reliability remain unverified.
+At the original baseline, product search performance, payment security, and production-level reliability remained unverified. See Section 15 for updated evidence.
 
 KAN-39 should remain in progress until the outstanding acceptance criteria are verified and the results are reviewed by the team.
+
+## 15. KAN-28 Integration Baseline Verification
+
+Verification date: 2026-12-30.
+
+Application baseline: 316e7f7.
+
+Branch: feature/KAN-28-rest-api-integration.
+
+### Automated Test Results
+
+| Test Category | Total | Passed | Failed |
+|---|---:|---:|---:|
+| Unit and Server Tests | 135 | 135 | 0 |
+| Integration Tests | 44 | 44 | 0 |
+| Total | 179 | 179 | 0 |
+
+- Pass rate: 100%.
+- Skipped tests: 0.
+- Cancelled tests: 0.
+- Unit and server duration: 5626.6405 ms.
+- Integration duration: 9328.151 ms.
+
+### NF01 Product Search Performance
+
+Status: Passed under tested local conditions.
+
+| Metric | Result |
+|---|---:|
+| Active Product Dataset | 3 |
+| Total Search Requests | 100 |
+| Successful Requests | 100 |
+| Failed Requests | 0 |
+| Requests Above 2000 ms | 0 |
+| Minimum Response Time | 3.48 ms |
+| Average Response Time | 4.42 ms |
+| Maximum Response Time | 8.64 ms |
+| P95 Response Time | 7.51 ms |
+| P99 Response Time | 8.60 ms |
+| Required Threshold | 2000 ms |
+
+Test environment:
+
+- Windows local development environment.
+- Docker Compose backend.
+- PostgreSQL database.
+- HTTP requests through 127.0.0.1:3000.
+- 100 sequential search requests.
+- Five search query variations.
+- Response measurement includes JSON parsing.
+
+Reproduce from the repository root after the backend is ready:
+
+    node backend/scripts/verify-search-performance.js
+
+The initial attempt failed before backend readiness was
+confirmed. After successful health and product API checks,
+the repeated execution passed all 100 requests.
+
+The measured search response times satisfy the NF01
+threshold under these limited local test conditions.
+
+This test does not establish performance under concurrent
+load, large datasets, or production conditions.
+
+### Remaining Verification
+
+- Representative large-dataset search performance.
+- Concurrent user performance.
+- Complete simulated payment security verification.
+- Product ownership enforcement.
+- Inventory consistency during checkout.
+- Production reliability.
+- Team review and final acceptance.
+
+The historical results above remain valid for their
+original repository baselines.
+
+## 16. Latest NF01 and Docker Verification
+
+Application baseline: 9e1fdf4.
+Enhanced search verification script: d207b1a.
+
+### NF01 Search Results
+
+| Metric | Result |
+|---|---:|
+| Active Products | 3 |
+| Total Requests | 100 |
+| Successful Requests | 100 |
+| Failed Requests | 0 |
+| Incorrect Search Results | 0 |
+| Requests Above 2000 ms | 0 |
+| Minimum | 3.51 ms |
+| Average | 4.88 ms |
+| Maximum | 8.71 ms |
+| P95 | 7.56 ms |
+| P99 | 8.38 ms |
+| Threshold | 2000 ms |
+
+The enhanced script compares returned product IDs
+against expected case-insensitive search matches.
+
+The test uses five query variations, including
+matching and non-matching queries.
+
+Reproduce from the repository root:
+
+    node backend/scripts/verify-search-performance.js
+
+The test assumes a stable product dataset and measures
+100 sequential local requests. Large datasets, concurrent
+load and production performance remain unverified.
+
+### Graceful Shutdown Verification
+
+| Metric | Before Fix | After Fix |
+|---|---:|---:|
+| Docker Stop Duration | 15.3 seconds | 0.3 seconds |
+| Exit Code | 137 | 0 |
+| Graceful Shutdown | Failed | Passed |
+
+Node.js now receives termination signals directly
+through the corrected Docker startup command.
+
+Database disconnection, backend restart and health
+check were confirmed.
+
+Automated tests: 136 unit and server tests plus
+44 integration tests passed before the Docker fix.
+
+Shutdown during active requests and production-level
+reliability have not been verified.
+
+KAN-39 remains In Progress pending remaining
+verification and team acceptance.
+
+## 17. Checkout Reliability and Data Consistency
+
+Date: 2026-12-30.
+Tested baseline: f0ce99f.
+
+### Automated Regression Results
+
+| Metric | Result |
+|---|---:|
+| Unit and Server Tests | 136 |
+| Integration Tests | 46 |
+| Total Passed | 182 |
+| Failed | 0 |
+| Skipped | 0 |
+| Cancelled | 0 |
+| Pass Rate | 100% |
+| Combined Duration | 14.45 seconds |
+
+### Data Consistency Verification
+
+| Scenario | Result |
+|---|---|
+| Atomic stock deduction | PASS |
+| Insufficient stock rejection | PASS |
+| Duplicate concurrent checkout prevention | PASS |
+| Two customers competing for the last item | PASS |
+| Stock preservation after declined payment | PASS |
+| Stock rollback after payment persistence failure | PASS |
+| Cart clearing after successful checkout | PASS |
+
+The order, inventory update, payment persistence and cart
+clearing operations execute within a database transaction.
+
+Simulated card payments do not charge real money.
+
+### Local Deployment Verification
+
+- Docker image build completed successfully.
+- PostgreSQL container healthy.
+- Backend health endpoint returned status ok.
+- No pending database migrations.
+- Product search returned the expected Wireless Mouse record.
+
+### Limitations
+
+The earlier NF01 performance results remain valid only
+for their original local test conditions.
+
+The concurrency tests establish correctness for the tested
+checkout scenarios, not general load capacity.
+
+Complete browser checkout verification, production
+reliability, large-dataset performance, product ownership,
+complete security verification and team acceptance
+remain pending.
+
+KAN-39 remains In Progress.
+
+## 18. Admin Security and Final Local Regression
+
+Date: 2026-12-30.
+Tested baseline: 62475f9.
+
+| Metric | Result |
+|---|---:|
+| Unit and Server Tests | 166 |
+| Integration Tests | 69 |
+| Total Passed | 235 |
+| Failed | 0 |
+| Skipped | 0 |
+| Cancelled | 0 |
+| Pass Rate | 100% |
+| Combined Duration | 16.55 seconds |
+
+### Authorization Verification
+
+- Product ownership assigned by the authenticated administrator.
+- Client-supplied ownership cannot override the authenticated owner.
+- Administrators can modify their own products.
+- Unauthorized product updates and deletions are rejected.
+- Unauthorized discount creation, updates and deletions are rejected.
+- Customer access to administrator order and discount APIs is rejected.
+- Administrator order responses exclude sensitive user data.
+
+### Reliability Verification
+
+- Shared cart and order pricing.
+- Atomic inventory deduction.
+- Concurrent checkout protection.
+- Payment failure and transaction rollback.
+- Successful local Docker build and health check.
+
+### Limitations
+
+The results establish correctness for the tested scenarios.
+They do not establish complete security, production reliability
+or large-scale performance.
+
+Browser verification, full order lifecycle support,
+updated code coverage and team acceptance remain pending.
+
+KAN-39 remains In Progress.
+
+## 19. Final Integration Security and Reliability Update
+
+Date: 2026-12-30.
+
+Integration branch:
+fix/KAN-28-frontend-api-integration
+
+### Security Controls
+
+| Requirement | Implementation | Status |
+|---|---|---|
+| Password protection | bcrypt password hashing | Implemented |
+| Authentication | JWT authentication | Implemented |
+| Role-based authorization | Server-side middleware | Implemented |
+| Product ownership | Administrator ownership validation | Implemented |
+| Order ownership | Filtered administrator order access | Implemented |
+| Discount ownership | Filtered administrator discount access | Final verification pending |
+| Shared order protection | Read-only access for partial owners | Implemented |
+| Payment data protection | Simulated payments only | Implemented |
+| Sensitive error logging | Sanitized server error handling | Implemented |
+
+### Reliability Controls
+
+- Atomic inventory deduction.
+- Transactional order and payment persistence.
+- Duplicate checkout protection.
+- Transaction rollback on payment persistence failure.
+- Valid order status transitions.
+- Concurrent order update protection.
+- Independent payment and delivery states.
+
+### Database and UI Integration
+
+- Product ownership migration applied to the local
+  development database.
+- Prisma Client generated successfully.
+- Administrator dashboard connected to the backend.
+- Product, category, order and discount summaries
+  loaded successfully.
+
+### Final Verification
+
+- Complete unit test execution: Pending.
+- Complete integration test execution: Pending.
+- Browser workflow verification: Pending.
+- Docker verification after final integration: Pending.
+- Product search performance verification: Pending
+  on the final baseline.
+
+### Limitations
+
+Previous test results and performance measurements
+apply only to their recorded repository baselines.
+
+Production uptime, MTBF and large-scale concurrent
+performance have not been verified.
+
+No real payment card credentials are required,
+processed or stored.
+
+## Final System Verification - 2026-12-30
+
+### Automated Testing
+
+| Test Suite | Total | Passed | Failed |
+|---|---:|---:|---:|
+| Unit and Server Tests | 179 | 179 | 0 |
+| Integration Tests | 90 | 90 | 0 |
+| Total | 269 | 269 | 0 |
+
+### NF01 - Search Performance
+
+- Total requests: 100
+- Successful requests: 100
+- Failed requests: 0
+- Average response time: 1.64 ms
+- Maximum response time: 6.95 ms
+- Required threshold: 2000 ms
+- Active product dataset: 3
+- Result: PASS
+
+### NF04 - Local Reliability Verification
+
+- Total requests: 100
+- Successful requests: 100
+- Failed requests: 0
+- Success rate: 100%
+- Error rate: 0%
+- Average response time: 0.79 ms
+- Maximum response time: 30.42 ms
+- Result: PASS (local environment)
+
+Production uptime and MTBF require long-term monitoring
+and have not been verified by this test.
+
+### Docker Integration Verification
+
+- Docker Engine: 29.10.2
+- Docker Compose: 5.8.1
+- Backend container: Running
+- PostgreSQL container: Healthy
+- Health endpoint: PASS
+- Database seeding: PASS
+- Product retrieval API: PASS
+- Application port: 3001
+
+### Verification Summary
+
+All 269 automated tests passed successfully.
+Local search performance and reliability tests passed.
+Docker backend and database integration passed.
+
+Final browser-based frontend and migration status
+verification should be recorded separately.

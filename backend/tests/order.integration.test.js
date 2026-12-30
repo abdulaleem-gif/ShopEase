@@ -284,6 +284,54 @@ test('Create order with discount and clear cart', async (t) => {
         where: { product_id: productId }
     });
 
+    // Verify ineligible discounts are ignored
+    const now = Date.now();
+
+    const ignoredDiscounts = [
+        {
+            start_date: new Date(now - 7200000),
+            end_date: new Date(now - 3600000),
+            is_active: true
+        },
+        {
+            start_date: new Date(now + 3600000),
+            end_date: new Date(now + 7200000),
+            is_active: true
+        },
+        {
+            start_date: new Date(now - 3600000),
+            end_date: new Date(now + 3600000),
+            is_active: false
+        }
+    ];
+
+    for (const dates of ignoredDiscounts) {
+        await prisma.discounts.create({
+            data: {
+                product_id: productId,
+                discount_type: 'percentage',
+                discount_value: '50.00',
+                ...dates
+            }
+        });
+    }
+
+    // Verify the actual cart API before checkout
+    const cartResult = await getRequest(
+        '/api/cart',
+        customerToken
+    );
+
+    assert.equal(cartResult.status, 200);
+
+    const pricedCart = cartResult.body.cart;
+
+    assert.equal(pricedCart.items.length, 1);
+    assert.equal(pricedCart.items[0].quantity, 2);
+    assert.equal(pricedCart.items[0].unit_price, 40);
+    assert.equal(pricedCart.items[0].line_total, 80);
+    assert.equal(pricedCart.subtotal, 80);
+
     // Submit the order
     const result = await postOrder(customerToken);
 
@@ -303,6 +351,16 @@ test('Create order with discount and clear cart', async (t) => {
     assert.equal(order.customer_id, customerId);
     assert.equal(order.order_status, 'pending');
     assert.equal(Number(order.total_amount), 80);
+
+    assert.equal(
+        pricedCart.subtotal,
+        Number(order.total_amount)
+    );
+
+    assert.equal(
+        pricedCart.subtotal,
+        Number(order.payments.amount)
+    );
     assert.equal(order.order_items.length, 1);
     assert.equal(order.order_items[0].quantity, 2);
     assert.equal(Number(order.order_items[0].unit_price), 40);
@@ -329,10 +387,10 @@ test('Create order with discount and clear cart', async (t) => {
     });
 
     // Verify stock was deducted exactly once
-        assert.equal(
-         afterCheckout.stock_quantity,
-         beforeCheckout.stock_quantity - 2
-        );
+    assert.equal(
+        afterCheckout.stock_quantity,
+        beforeCheckout.stock_quantity - 2
+    );
 });
 
 test('Cart subtotal matches checkout total with active discount', async (t) => {
@@ -883,6 +941,10 @@ test('Reject simulated card payment failure', async (t) => {
     const customerId = fixtures.customer.user_id;
     const productId = fixtures.product.product_id;
 
+    const stockBeforeFailure = await prisma.products.findUnique({
+        where: { product_id: productId }
+    });
+
     await prisma.carts.create({
         data: {
             customer_id: customerId,
@@ -920,7 +982,17 @@ test('Reject simulated card payment failure', async (t) => {
 
     assert.equal(cart.cart_items.length, 1);
     assert.equal(cart.cart_items[0].quantity, 2);
+
+    const stockAfterFailure = await prisma.products.findUnique({
+        where: { product_id: productId }
     });
+
+    assert.equal(
+        stockAfterFailure.stock_quantity,
+        stockBeforeFailure.stock_quantity,
+        'Failed checkout must not reduce stock'
+    );
+});
 
 test('Reject invalid payment data without changing checkout state', async (t) => {
 
@@ -1013,6 +1085,10 @@ test('Rollback checkout when payment persistence fails', async (t) => {
     const customerId = fixtures.customer.user_id;
     const productId = fixtures.product.product_id;
 
+    const stockBeforeFailure = await prisma.products.findUnique({
+        where: { product_id: productId }
+    });
+
     await prisma.carts.create({
         data: {
             customer_id: customerId,
@@ -1087,7 +1163,153 @@ assert.equal(
 
     assert.equal(cart.cart_items.length, 1);
     assert.equal(cart.cart_items[0].quantity, 2);
+
+    const stockAfterFailure = await prisma.products.findUnique({
+        where: { product_id: productId }
     });
+
+    assert.equal(
+        stockAfterFailure.stock_quantity,
+        stockBeforeFailure.stock_quantity,
+        'Failed checkout must not reduce stock'
+    );
+});
+
+test('Prevent overselling between two concurrent customers', async (t) => {
+    const productId = fixtures.product.product_id;
+    const customerIds = [
+        fixtures.customer.user_id,
+        fixtures.otherCustomer.user_id
+    ];
+
+    const originalOrders = [
+        fixtures.order.order_id,
+        fixtures.otherOrder.order_id
+    ];
+
+    const originalProduct = await prisma.products.findUnique({
+        where: { product_id: productId }
+    });
+
+    t.after(async () => {
+        await prisma.$transaction(async (tx) => {
+            const orders = await tx.orders.findMany({
+                where: {
+                    customer_id: { in: customerIds },
+                    order_id: { notIn: originalOrders }
+                },
+                select: { order_id: true }
+            });
+
+            const orderIds = orders.map(order => order.order_id);
+
+            await tx.payments.deleteMany({
+                where: { order_id: { in: orderIds } }
+            });
+
+            await tx.order_items.deleteMany({
+                where: { order_id: { in: orderIds } }
+            });
+
+            await tx.orders.deleteMany({
+                where: { order_id: { in: orderIds } }
+            });
+
+            const carts = await tx.carts.findMany({
+                where: { customer_id: { in: customerIds } },
+                select: { cart_id: true }
+            });
+
+            await tx.cart_items.deleteMany({
+                where: {
+                    cart_id: {
+                        in: carts.map(cart => cart.cart_id)
+                    }
+                }
+            });
+
+            await tx.carts.deleteMany({
+                where: { customer_id: { in: customerIds } }
+            });
+
+            await tx.products.update({
+                where: { product_id: productId },
+                data: {
+                    stock_quantity: originalProduct.stock_quantity,
+                    is_active: originalProduct.is_active
+                }
+            });
+        });
+    });
+
+    await prisma.products.update({
+        where: { product_id: productId },
+        data: { stock_quantity: 1, is_active: true }
+    });
+
+    for (const customerId of customerIds) {
+        await prisma.carts.create({
+            data: {
+                customer_id: customerId,
+                cart_items: {
+                    create: {
+                        product_id: productId,
+                        quantity: 1
+                    }
+                }
+            }
+        });
+    }
+
+    const results = await Promise.all([
+        postOrder(customerToken),
+        postOrder(createToken(fixtures.otherCustomer))
+    ]);
+
+    assert.deepEqual(
+        results.map(result => result.status).sort((a, b) => a - b),
+        [201, 409]
+    );
+
+    const product = await prisma.products.findUnique({
+        where: { product_id: productId }
+    });
+
+    assert.equal(product.stock_quantity, 0);
+
+    const orders = await prisma.orders.findMany({
+        where: {
+            customer_id: { in: customerIds },
+            order_id: { notIn: originalOrders }
+        }
+    });
+
+    assert.equal(orders.length, 1);
+
+    const paymentCount = await prisma.payments.count({
+        where: { order_id: orders[0].order_id }
+    });
+
+    assert.equal(paymentCount, 1);
+
+    const winnerId = orders[0].customer_id;
+    const loserId = customerIds.find(id => id !== winnerId);
+
+    const winnerCart = await prisma.carts.findUnique({
+        where: { customer_id: winnerId },
+        include: { cart_items: true }
+    });
+
+    const loserCart = await prisma.carts.findUnique({
+        where: { customer_id: loserId },
+        include: { cart_items: true }
+    });
+
+    assert.equal(winnerCart.cart_items.length, 0);
+    assert.equal(loserCart.cart_items.length, 1);
+    assert.equal(loserCart.cart_items[0].quantity, 1);
+});
+
 
 test('Ignore client supplied amount and payment status', async (t) => {
 
@@ -1194,4 +1416,3 @@ after(async () => {
         await prisma.$disconnect();
     }
     });
-

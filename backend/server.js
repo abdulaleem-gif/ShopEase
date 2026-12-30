@@ -1,17 +1,21 @@
 const prisma = require('./repositories/prismaClient');
-const authRoutes = require('./routes/authRoutes');
-const orderRoutes = require('./routes/orderRoutes');
 const express = require('express');
 const http = require('node:http');
 const path = require('node:path');
+const adminReviewRoutes = require('./routes/adminReviewRoutes');
+
+// Controllers
 const healthController = require('./controllers/healthController');
+
+// API Routes
+const authRoutes = require('./routes/authRoutes');
+const orderRoutes = require('./routes/orderRoutes');
 const adminAccessRoutes = require('./routes/adminAccessRoutes');
 const categoryRoutes = require('./routes/categoryRoutes');
 const productRoutes = require('./routes/productRoutes');
 const cartRoutes = require('./routes/cartRoutes');
 const discountRoutes = require('./routes/discountRoutes');
 const adminDiscountRoutes = require('./routes/adminDiscountRoutes');
-const adminOrderRoutes = require('./routes/adminOrderRoutes');
 
 function createServer() {
     const app = express();
@@ -21,30 +25,29 @@ function createServer() {
 
     const frontend = path.join(__dirname, '..', 'frontend');
 
-    // Health Check
+    // ==============================
+    // API Routes
+    // ==============================
+
     app.get('/api/health', healthController);
 
-    // API Routes
     app.use('/api/auth', authRoutes);
     app.use('/api/admin', adminAccessRoutes);
     app.use('/api/orders', orderRoutes);
-
-    // Categories API
     app.use('/api/categories', categoryRoutes);
-
-    // Products API
     app.use('/api/products', productRoutes);
-
-    // Shopping Cart API
     app.use('/api/cart', cartRoutes);
 
     // Discounts API
     app.use('/api/discounts', discountRoutes);
     app.use('/api/admin/discounts', adminDiscountRoutes);
-    
-    app.use('/api/admin/orders', adminOrderRoutes);
+    app.use('/api/admin/orders', require('./routes/adminOrderRoutes'));
+    app.use('/api/admin/reviews', adminReviewRoutes);
 
-    // Front-End
+    // ==============================
+    // Customer Frontend
+    // ==============================
+
     app.get(['/', '/index.html'], (req, res) => {
         res.sendFile(path.join(frontend, 'index.html'));
     });
@@ -53,7 +56,22 @@ function createServer() {
         res.sendFile(path.join(frontend, 'styles.css'));
     });
 
+    // ==============================
+    // Admin Dashboard
+    // ==============================
+
+    app.use(
+        '/admin',
+        express.static(path.join(frontend, 'admin'))
+    );
+
+    // Serve customer pages and JavaScript
+    app.use(express.static(frontend));
+
+    // ==============================
     // Method Not Allowed
+    // ==============================
+
     app.all(
         ['/', '/index.html', '/styles.css', '/api/health'],
         (req, res) => {
@@ -65,14 +83,20 @@ function createServer() {
         }
     );
 
+    // ==============================
     // Not Found
+    // ==============================
+
     app.use((req, res) => {
         res.status(404).json({
             error: 'Not found'
         });
     });
 
+    // ==============================
     // Secure Error Handling - KAN-39
+    // ==============================
+
     app.use((err, req, res, next) => {
         if (res.headersSent) {
             return next(err);
@@ -93,7 +117,10 @@ function createServer() {
     return http.createServer(app);
 }
 
+// ==============================
 // Start Server
+// ==============================
+
 if (require.main === module) {
     const port = Number(process.env.PORT || 3000);
     const host = process.env.HOST || '127.0.0.1';
