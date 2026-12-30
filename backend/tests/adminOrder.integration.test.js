@@ -583,3 +583,45 @@ test('Prevent duplicate concurrent status updates', async () => {
     assert.equal(order.order_status, 'confirmed');
 });
 
+test('Order delivery does not automatically update payment status', async () => {
+
+    const orderId = fixtures.orderB.order_id;
+
+    await prisma.orders.update({
+        where: { order_id: orderId },
+        data: { order_status: 'shipped' }
+    });
+
+    const payment = await prisma.payments.create({
+        data: {
+            order_id: orderId,
+            payment_method: 'cash_on_delivery',
+            payment_status: 'pending',
+            amount: '50.00',
+            payment_date: null
+        }
+    });
+
+    const result = await patchOrderStatus(
+        orderId,
+        'delivered',
+        fixtures.adminB
+    );
+
+    assert.equal(result.status, 200);
+
+    assert.equal(
+        result.body.order.order_status,
+        'delivered'
+    );
+
+    const savedPayment = await prisma.payments.findUnique({
+        where: {
+            payment_id: payment.payment_id
+        }
+    });
+
+    assert.equal(savedPayment.payment_status, 'pending');
+    assert.equal(savedPayment.payment_date, null);
+});
+
