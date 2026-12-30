@@ -8,7 +8,7 @@ simulated payment endpoints in ShopEase.
 
 ## Authentication
 
-All order endpoints require:
+All customer order endpoints require:
 
 Authorization: Bearer CUSTOMER_JWT
 
@@ -164,13 +164,85 @@ and order_items.
 - Retrieve order details using GET /api/orders/:id.
 - Read payment information from order.payments.
 
+## Admin Order Management
+
+Authentication:
+
+Authorization: Bearer ADMIN_JWT
+
+Required role: admin.
+
+### Admin Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | /api/admin/orders | List owned orders |
+| GET | /api/admin/orders/:id | Retrieve owned order details |
+| PATCH | /api/admin/orders/:id/status | Update order status |
+
+### Ownership Rules
+
+- Administrators can only view order items belonging
+  to their own products.
+- Administrators cannot access unrelated orders.
+- Shared orders are read-only.
+- Only an administrator who owns all order items
+  can update the order status.
+
+### Admin Response Fields
+
+- order_id
+- order_date
+- order_status
+- order_items
+- owner_subtotal
+- owns_entire_order
+
+The owner_subtotal contains the total value of
+the administrator's own order items only.
+
+### Update Order Status
+
+PATCH /api/admin/orders/:id/status
+
+Example request:
+
+```json
+{
+    "order_status": "confirmed"
+}
+```
+
+Allowed transitions:
+
+- pending -> confirmed
+- confirmed -> shipped
+- shipped -> delivered
+
+### Error Responses
+
+| Status | Description |
+|--------|-------------|
+| 400 | Invalid input or status |
+| 401 | Authentication required |
+| 403 | Unauthorized role or shared order |
+| 404 | Order not found or not owned |
+| 409 | Invalid transition or concurrent update |
+
+### Frontend Integration
+
+- Display owner_subtotal instead of total_amount.
+- Disable status updates when owns_entire_order is false.
+- Handle invalid status transitions.
+- Order status updates do not change payment status.
+
 ## Current Limitations
 
-- Admin order management is not implemented.
 - Order cancellation and refunds are not exposed.
-- Product ownership rules are pending.
+- Shared orders are read-only for administrators.
 - Shipping details are not supported.
-- Cart discount totals require final integration.
+- Payment collection is not updated automatically
+  by order status transitions.
 
 ## Related Jira Issues
 
