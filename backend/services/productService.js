@@ -7,8 +7,97 @@ function createError(message, status) {
     return error;
 }
 
-async function getAllProducts(filters) {
-    return productRepository.findAll(filters);
+function validatePositiveInteger(value, message) {
+    const id = Number(value);
+
+    if (
+        !Number.isSafeInteger(id) ||
+        id <= 0 ||
+        id > 2147483647
+    ) {
+        throw createError(message, 400);
+    }
+
+    return id;
+}
+
+function validatePriceFilter(value, fieldName) {
+    if (
+        value === null ||
+        value === undefined ||
+        (typeof value === 'string' && !value.trim())
+    ) {
+        throw createError(`${fieldName} must be a valid number`, 400);
+    }
+
+    const price = Number(value);
+
+    if (!Number.isFinite(price) || price < 0) {
+        throw createError(`${fieldName} must be a non-negative number`, 400);
+    }
+
+    return price;
+}
+
+// Get products with search and filters
+async function getAllProducts(filters = {}) {
+    if (!filters || typeof filters !== 'object' || Array.isArray(filters)) {
+        throw createError('Invalid search parameters', 400);
+    }
+
+    const validatedFilters = {};
+
+    // Category filter
+    if (filters.category_id !== undefined) {
+        validatedFilters.category_id = validatePositiveInteger(
+            filters.category_id,
+            'Invalid category ID'
+        );
+    }
+
+    // Name/description search
+    if (filters.search !== undefined) {
+        if (typeof filters.search !== 'string') {
+            throw createError('Search must be text', 400);
+        }
+
+        const search = filters.search.trim();
+
+        // Empty search is treated as no search filter
+        if (search) {
+            validatedFilters.search = search;
+        }
+    }
+
+    // Minimum price filter
+    if (filters.min_price !== undefined) {
+        validatedFilters.min_price = validatePriceFilter(
+            filters.min_price,
+            'Minimum price'
+        );
+    }
+
+    // Maximum price filter
+    if (filters.max_price !== undefined) {
+        validatedFilters.max_price = validatePriceFilter(
+            filters.max_price,
+            'Maximum price'
+        );
+    }
+
+    // Validate price range
+    if (
+        validatedFilters.min_price !== undefined &&
+        validatedFilters.max_price !== undefined &&
+        validatedFilters.min_price > validatedFilters.max_price
+    ) {
+        throw createError(
+            'Minimum price cannot exceed maximum price',
+            400
+        );
+    }
+
+    return productRepository.findAll(validatedFilters);
 }
 
 async function getProductById(product_id) {

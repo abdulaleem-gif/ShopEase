@@ -13,7 +13,7 @@ const productInclude = {
 function findAll(filters = {}) {
     const where = { is_active: true };
 
-    if (filters.category_id) {
+    if (filters.category_id !== undefined) {
         where.category_id = filters.category_id;
     }
 
@@ -32,6 +32,21 @@ function findAll(filters = {}) {
                 }
             }
         ];
+    }
+
+    // Price range filtering
+    const priceFilter = {};
+
+    if (filters.min_price !== undefined) {
+        priceFilter.gte = filters.min_price;
+    }
+
+    if (filters.max_price !== undefined) {
+        priceFilter.lte = filters.max_price;
+    }
+
+    if (Object.keys(priceFilter).length > 0) {
+        where.price = priceFilter;
     }
 
     return prisma.products.findMany({

@@ -4,13 +4,14 @@ const productService = require('../services/productService');
 async function getAllProducts(req, res, next) {
     try {
         const filters = {
-            category_id: req.query.category_id
-                ? Number(req.query.category_id)
-                : undefined,
-            search: req.query.search
+            search: req.query.search,
+            category_id: req.query.category_id,
+            min_price: req.query.min_price,
+            max_price: req.query.max_price
         };
 
         const products = await productService.getAllProducts(filters);
+
         res.status(200).json(products);
     } catch (error) {
         next(error);

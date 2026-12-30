@@ -1895,3 +1895,56 @@ footer {
         padding: 12px;
     }
 }
+
+/* KAN-36 Product Filters */
+
+.catalog-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px;
+}
+
+.catalog-toolbar .filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1 1 150px;
+    min-width: 0;
+}
+
+.catalog-toolbar .filter-group input,
+.catalog-toolbar .filter-group select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font: inherit;
+}
+
+.catalog-toolbar .filter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.filter-actions button {
+    padding: 10px 16px;
+    border: 1px solid #2563eb;
+    border-radius: 8px;
+    background: #2563eb;
+    color: white;
+    cursor: pointer;
+}
+
+.filter-actions #reset-filters {
+    background: white;
+    color: #2563eb;
+}
+
+@media (max-width: 600px) {
+    .catalog-toolbar .filter-group {
+        flex-basis: 100%;
+    }
+}

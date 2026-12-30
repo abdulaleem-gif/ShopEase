@@ -35,10 +35,91 @@ function getProductName(product) {
 // Load Products
 // ==============================
 
+const categoryFilter = document.getElementById('category-filter');
+const minPriceInput = document.getElementById('min-price');
+const maxPriceInput = document.getElementById('max-price');
+const applyFiltersButton = document.getElementById('apply-filters');
+const resetFiltersButton = document.getElementById('reset-filters');
+const categoryStatus = document.getElementById('category-filter-status');
+
+async function loadCategories() {
+    categoryFilter.disabled = true;
+    categoryStatus.textContent = 'Loading categories...';
+
+    try {
+        const data = await ShopEaseAPI.get('/api/categories');
+        const categories = Array.isArray(data)
+            ? data
+            : data?.categories;
+
+        if (!Array.isArray(categories)) {
+            throw new Error('Invalid category response.');
+        }
+
+        categoryFilter.replaceChildren(
+            new Option('All Categories', '')
+        );
+
+        for (const category of categories) {
+            const id = Number(category.category_id);
+
+            if (!Number.isSafeInteger(id) || id <= 0) {
+                continue;
+            }
+
+            categoryFilter.appendChild(
+                new Option(
+                    String(category.category_name),
+                    String(id)
+                )
+            );
+        }
+
+        categoryFilter.disabled = false;
+        categoryStatus.textContent = '';
+    } catch {
+        categoryStatus.textContent =
+            'Categories unavailable. Refresh to retry.';
+    }
+}
+
+function buildProductUrl() {
+    const params = new URLSearchParams();
+    const query = searchInput.value.trim();
+    const min = minPriceInput.value.trim();
+    const max = maxPriceInput.value.trim();
+
+    if (
+        !minPriceInput.validity.valid ||
+        !maxPriceInput.validity.valid
+    ) {
+        throw new Error('Enter valid non-negative prices.');
+    }
+
+    if (min !== '' && max !== '' && Number(min) > Number(max)) {
+        throw new Error('Minimum price cannot exceed maximum price.');
+    }
+
+    if (query) params.set('search', query);
+
+    if (categoryFilter.value) {
+        params.set('category_id', categoryFilter.value);
+    }
+
+    if (min !== '') params.set('min_price', min);
+    if (max !== '') params.set('max_price', max);
+
+    const queryString = params.toString();
+
+    return queryString
+        ? `${API_URL}?${queryString}`
+        : API_URL;
+}
+
 async function loadProducts() {
     clearTimeout(searchTimer);
     const version = ++loadVersion;
-    const query = searchInput.value.trim();
+
 
     loadingState.hidden = false;
     errorState.hidden = true;
@@ -51,9 +132,7 @@ async function loadProducts() {
 
     try {
 
-        const url = query
-            ? `${API_URL}?search=${encodeURIComponent(query)}`
-            : API_URL;
+        const url = buildProductUrl();
 
         const data = await ShopEaseAPI.get(url);
 
@@ -92,6 +171,7 @@ async function loadProducts() {
 
         emptyState.hidden = true;
 
+        errorState.querySelector('p').textContent = error.message || 'Unable to load products.';
         errorState.hidden = false;
 
     } finally {
@@ -344,6 +424,22 @@ retryButton.addEventListener('click', loadProducts);
 // ==============================
 // Initialize Page
 // ==============================
+
+applyFiltersButton.addEventListener('click', loadProducts);
+
+categoryFilter.addEventListener('change', loadProducts);
+
+resetFiltersButton.addEventListener('click', () => {
+    searchInput.value = '';
+    categoryFilter.value = '';
+    minPriceInput.value = '';
+    maxPriceInput.value = '';
+    sortSelect.value = 'default';
+
+    loadProducts();
+});
+
+loadCategories();
 
 ShopEaseNavbar.initialize();
 
