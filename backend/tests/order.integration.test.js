@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const paymentRepository = require('../repositories/paymentRepository');
 
 // Protect the main database
 if (
@@ -216,13 +217,20 @@ test('Reject admin access to customer order route', async () => {
     assert.equal(result.status, 403);
 });
 
-async function postOrder(token) {
+async function postOrder(token, paymentInput) {
 
     const response = await fetch(`${baseURL}/api/orders`, {
         method: 'POST',
-        headers: token
-            ? { Authorization: `Bearer ${token}` }
-            : {}
+
+        headers: {
+            'Content-Type': 'application/json',
+
+            ...(token
+                ? { Authorization: `Bearer ${token}` }
+                : {})
+        },
+
+        body: JSON.stringify(paymentInput)
     });
 
     return {
@@ -283,6 +291,15 @@ test('Create order with discount and clear cart', async (t) => {
 
     const order = result.body.order;
 
+    assert.equal(
+    order.payments.payment_method,
+    'cash_on_delivery'
+    );
+
+    assert.equal(order.payments.payment_status, 'pending');
+
+    assert.equal(Number(order.payments.amount), 80);
+
     assert.equal(order.customer_id, customerId);
     assert.equal(order.order_status, 'pending');
     assert.equal(Number(order.total_amount), 80);
@@ -314,7 +331,7 @@ test('Create order with discount and clear cart', async (t) => {
     // Verify stock was deducted exactly once
         assert.equal(
          afterCheckout.stock_quantity,
-          beforeCheckout.stock_quantity - 2
+         beforeCheckout.stock_quantity - 2
         );
 });
 
@@ -338,6 +355,12 @@ function cleanupCheckout(t) {
             });
 
             const orderIds = orders.map(order => order.order_id);
+
+            await tx.payments.deleteMany({
+                where: {
+                 order_id: { in: orderIds }
+                }
+            });
 
             await tx.order_items.deleteMany({
                 where: {
@@ -368,7 +391,7 @@ function cleanupCheckout(t) {
             });
         });
     });
-}
+    }
 
 test('Reject unavailable product during checkout', async (t) => {
 
@@ -412,7 +435,7 @@ test('Reject unavailable product during checkout', async (t) => {
     });
 
     assert.equal(orderCount, 1);
-});
+    });
 
 test('Reject checkout with insufficient stock', async (t) => {
 
@@ -505,9 +528,211 @@ test('Prevent duplicate concurrent checkout', async (t) => {
     });
 
     assert.equal(orderCount, 2);
+    });
+
+test('Create order with simulated card payment', async (t) => {
+
+    cleanupCheckout(t);
+
+    const customerId = fixtures.customer.user_id;
+    const productId = fixtures.product.product_id;
+
+    await prisma.carts.create({
+        data: {
+            customer_id: customerId,
+            cart_items: {
+                create: {
+                    product_id: productId,
+                    quantity: 2
+                }
+            }
+        }
+    });
+
+    const result = await postOrder(customerToken, {
+        payment_method: 'credit_card',
+        simulation_result: 'success'
+    });
+
+    assert.equal(result.status, 201);
+
+    const order = result.body.order;
+
+    assert.equal(order.payments.payment_method, 'credit_card');
+    assert.equal(order.payments.payment_status, 'paid');
+    assert.equal(Number(order.payments.amount), 100);
+
+    const savedPayment = await prisma.payments.findUnique({
+        where: {
+            order_id: order.order_id
+        }
+    });
+
+    assert.ok(savedPayment);
+    assert.equal(savedPayment.payment_status, 'paid');
+    assert.ok(savedPayment.payment_date);
+
+    assert.match(
+        savedPayment.provider_transaction_reference,
+        /^SIM-/
+    );
+
+    // Verify payment information through the order API
+    const details = await getRequest(
+        `/api/orders/${order.order_id}`,
+        customerToken
+    );
+
+    assert.equal(details.status, 200);
+
+    assert.equal(
+        details.body.order.payments.payment_status,
+        'paid'
+    );
+
+    assert.equal(
+      Number(details.body.order.payments.amount),
+        100
+    );
+
+    // Verify another customer cannot access payment details
+    const unauthorized = await getRequest(
+      `/api/orders/${order.order_id}`,
+      createToken(fixtures.otherCustomer)
+    );
+
+    assert.equal(unauthorized.status, 404);
+
+    });
+
+test('Reject simulated card payment failure', async (t) => {
+
+    cleanupCheckout(t);
+
+    const customerId = fixtures.customer.user_id;
+    const productId = fixtures.product.product_id;
+
+    await prisma.carts.create({
+        data: {
+            customer_id: customerId,
+            cart_items: {
+                create: {
+                    product_id: productId,
+                    quantity: 2
+                }
+            }
+        }
+    });
+
+    const result = await postOrder(customerToken, {
+        payment_method: 'credit_card',
+        simulation_result: 'failure'
+    });
+
+    assert.equal(result.status, 402);
+
+    assert.equal(
+        result.body.error,
+        'Simulated payment declined'
+    );
+
+    const orders = await prisma.orders.count({
+        where: { customer_id: customerId }
+    });
+
+    assert.equal(orders, 1);
+
+    const cart = await prisma.carts.findUnique({
+        where: { customer_id: customerId },
+        include: { cart_items: true }
+    });
+
+    assert.equal(cart.cart_items.length, 1);
+    assert.equal(cart.cart_items[0].quantity, 2);
+    });
+
+test('Rollback checkout when payment persistence fails', async (t) => {
+
+    cleanupCheckout(t);
+
+    const customerId = fixtures.customer.user_id;
+    const productId = fixtures.product.product_id;
+
+    await prisma.carts.create({
+        data: {
+            customer_id: customerId,
+            cart_items: {
+                create: {
+                    product_id: productId,
+                    quantity: 2
+                }
+            }
+        }
+    });
+
+    const originalCreatePayment =
+        paymentRepository.createForOrder;
+
+    // Simulate a failure after inserting payment
+    const mock = t.mock.method(
+        paymentRepository,
+        'createForOrder',
+        async (tx, order, paymentData) => {
+
+            await originalCreatePayment(
+                tx,
+                order,
+                paymentData
+            );
+
+            throw new Error('Simulated persistence failure');
+        }
+    );
+
+    const result = await postOrder(customerToken, {
+        payment_method: 'cash_on_delivery'
+    });
+
+    assert.equal(result.status, 500);
+    assert.equal(mock.mock.callCount(), 1);
+
+    // Verify inventory rollback
+const product = await prisma.products.findUnique({
+    where: { product_id: productId }
 });
 
+assert.equal(
+    product.stock_quantity,
+    fixtures.product.stock_quantity
+);
 
+    // Verify no new order was saved
+    const orderCount = await prisma.orders.count({
+        where: { customer_id: customerId }
+    });
+
+    assert.equal(orderCount, 1);
+
+    // Verify no payment was saved
+    const paymentCount = await prisma.payments.count({
+        where: {
+            orders: {
+                customer_id: customerId
+            }
+        }
+    });
+
+    assert.equal(paymentCount, 0);
+
+    // Verify cart remains unchanged
+    const cart = await prisma.carts.findUnique({
+        where: { customer_id: customerId },
+        include: { cart_items: true }
+    });
+
+    assert.equal(cart.cart_items.length, 1);
+    assert.equal(cart.cart_items[0].quantity, 2);
+    });
 
 after(async () => {
 
@@ -566,5 +791,5 @@ after(async () => {
     } finally {
         await prisma.$disconnect();
     }
-});
+    });
 

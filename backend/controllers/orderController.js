@@ -45,7 +45,8 @@ async function getOrderById(req, res, next) {
 async function createOrder(req, res, next) {
     try {
         const order = await orderService.createOrder(
-            req.user.user_id
+         req.user.user_id,
+         req.body
         );
 
         return res.status(201).json({
@@ -55,9 +56,9 @@ async function createOrder(req, res, next) {
 
     } catch (error) {
 
-        if ([400, 409].includes(error.status)) {
+        if ([400, 402, 409].includes(error.status)) {
             return res.status(error.status).json({
-                error: error.message
+            error: error.message
             });
         }
 
