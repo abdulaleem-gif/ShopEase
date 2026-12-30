@@ -653,7 +653,7 @@ test('Reject simulated card payment failure', async (t) => {
 
     assert.equal(cart.cart_items.length, 1);
     assert.equal(cart.cart_items[0].quantity, 2);
-    
+
     const stockAfterFailure = await prisma.products.findUnique({
         where: { product_id: productId }
     });
@@ -740,7 +740,7 @@ test('Rollback checkout when payment persistence fails', async (t) => {
 
     assert.equal(cart.cart_items.length, 1);
     assert.equal(cart.cart_items[0].quantity, 2);
-    
+
     const stockAfterFailure = await prisma.products.findUnique({
         where: { product_id: productId }
     });
