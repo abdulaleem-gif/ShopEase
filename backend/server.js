@@ -11,6 +11,7 @@ const productRoutes = require('./routes/productRoutes');
 const cartRoutes = require('./routes/cartRoutes');
 const discountRoutes = require('./routes/discountRoutes');
 const adminDiscountRoutes = require('./routes/adminDiscountRoutes');
+const adminOrderRoutes = require('./routes/adminOrderRoutes');
 
 function createServer() {
     const app = express();
@@ -40,6 +41,8 @@ function createServer() {
     // Discounts API
     app.use('/api/discounts', discountRoutes);
     app.use('/api/admin/discounts', adminDiscountRoutes);
+    
+    app.use('/api/admin/orders', adminOrderRoutes);
 
     // Front-End
     app.get(['/', '/index.html'], (req, res) => {

@@ -130,6 +130,8 @@ async function createOrder(customerId, paymentInput) {
 }
 
 module.exports = {
+    toCents,
+    formatCents,
     calculateUnitPrice,
     calculateOrder
 };
