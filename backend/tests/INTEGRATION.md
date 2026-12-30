@@ -537,3 +537,27 @@ Temporary records are removed after execution.
 
 Historical results remain valid for their original baselines.
 
+
+## Manual Browser Verification - 2026-12-30
+
+Environment: Local Docker deployment.
+Automated regression baseline: 62475f9.
+
+### Manual Verification
+
+- Customer purchase workflow reported successful.
+- Browser verification performed by the developer.
+
+### Automated Regression
+
+- Unit and Server Tests: 166/166 PASS.
+- Integration Tests: 69/69 PASS.
+- Total: 235/235 PASS.
+- Failed: 0.
+
+### Remaining Limitations
+
+- Detailed browser evidence and screenshots are not attached.
+- Administrator order status updates remain pending.
+- Shipping address persistence remains pending.
+- Team review and acceptance remain pending.
