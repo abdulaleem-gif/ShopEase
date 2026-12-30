@@ -1,31 +1,38 @@
 const prisma = require('./prismaClient');
 
-function cartInclude(now = new Date()) { return {
-    cart_items: {
-        orderBy: {
-            cart_item_id: 'asc'
-        },
-        include: {
-            products: {
-                select: {
-                    product_id: true,
-                    product_name: true,
-                    description: true,
-                    price: true,
-                    stock_quantity: true,
-                    is_active: true,
-                    discounts: {
-                        where: {
-                            is_active: true,
-                            start_date: { lte: now },
-                            end_date: { gt: now }
+ function cartInclude(now = new Date()) {
+
+    return {
+        cart_items: {
+            orderBy: {
+                cart_item_id: 'asc'
+            },
+            include: {
+                products: {
+                    select: {
+                        product_id: true,
+                        product_name: true,
+                        description: true,
+                        price: true,
+                        stock_quantity: true,
+                        is_active: true,
+
+                        discounts: {
+                            where: {
+                                is_active: true,
+                                start_date: { lte: now },
+                                end_date: { gt: now }
+                            },
+                            select: {
+                                discount_type: true,
+                                discount_value: true
+                            }
                         }
                     }
                 }
             }
         }
-    }
-};
+    };
 }
 
 // Find the customer's cart or create one

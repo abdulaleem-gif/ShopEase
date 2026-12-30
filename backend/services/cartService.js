@@ -1,6 +1,6 @@
-const { calculateUnitPrice, formatCents } = require('./pricingService');
 
 const cartRepository = require('../repositories/cartRepository');
+const { calculateUnitPrice } = require('./orderPricing');
 
 function createError(message, status) {
     const error = new Error(message);
@@ -45,34 +45,38 @@ function validateQuantity(value) {
 }
 
 
+
 // Format cart and calculate totals
 function formatCart(cart) {
+
     let subtotalCents = 0n;
+
     const items = cart.cart_items.map((item) => {
-        const unitCents = calculateUnitPrice(item.products);
 
-        const price = Number(formatCents(unitCents));
+        const priceCents = calculateUnitPrice(
+            item.products
+        );
 
-        const lineCents = unitCents * BigInt(item.quantity);
+        const lineTotalCents =
+            priceCents * BigInt(item.quantity);
 
-        subtotalCents += lineCents;
-
-        const line_total = Number(formatCents(lineCents));
+        subtotalCents += lineTotalCents;
 
         return {
             cart_item_id: item.cart_item_id,
             product_id: item.product_id,
             product_name: item.products.product_name,
             description: item.products.description,
-            unit_price: price,
+
+            unit_price: Number(priceCents) / 100,
+
             quantity: item.quantity,
             stock_quantity: item.products.stock_quantity,
             is_active: item.products.is_active,
-            line_total
+
+            line_total: Number(lineTotalCents) / 100
         };
     });
-
-    const subtotal = Number(formatCents(subtotalCents));
 
     const total_quantity = items.reduce(
         (total, item) => total + item.quantity,
@@ -85,7 +89,9 @@ function formatCart(cart) {
         items,
         total_items: items.length,
         total_quantity,
-        subtotal,
+
+        subtotal: Number(subtotalCents) / 100,
+
         created_at: cart.created_at,
         updated_at: cart.updated_at
     };
