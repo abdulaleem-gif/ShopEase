@@ -1,5 +1,6 @@
 const prisma = require('./repositories/prismaClient');
 const authRoutes = require('./routes/authRoutes');
+const orderRoutes = require('./routes/orderRoutes');
 const express = require('express');
 const http = require('node:http');
 const path = require('node:path');
@@ -10,6 +11,7 @@ const productRoutes = require('./routes/productRoutes');
 const cartRoutes = require('./routes/cartRoutes');
 const discountRoutes = require('./routes/discountRoutes');
 const adminDiscountRoutes = require('./routes/adminDiscountRoutes');
+const adminOrderRoutes = require('./routes/adminOrderRoutes');
 
 function createServer() {
     const app = express();
@@ -25,6 +27,7 @@ function createServer() {
     // API Routes
     app.use('/api/auth', authRoutes);
     app.use('/api/admin', adminAccessRoutes);
+    app.use('/api/orders', orderRoutes);
 
     // Categories API
     app.use('/api/categories', categoryRoutes);
@@ -38,6 +41,8 @@ function createServer() {
     // Discounts API
     app.use('/api/discounts', discountRoutes);
     app.use('/api/admin/discounts', adminDiscountRoutes);
+    
+    app.use('/api/admin/orders', adminOrderRoutes);
 
     // Front-End
     app.get(['/', '/index.html'], (req, res) => {

@@ -11,7 +11,14 @@ function makeCart(items = []) {
         customer_id: 7,
         created_at: new Date(),
         updated_at: new Date(),
-        cart_items: items
+
+        cart_items: items.map(item => ({
+            ...item,
+            products: {
+                discounts: [],
+                ...item.products
+            }
+        }))
     };
 }
 
@@ -76,6 +83,49 @@ test('Calculate cart subtotal', async (t) => {
     assert.equal(result.subtotal, 2050);
     assert.equal(result.items[0].line_total, 2000);
     assert.equal(result.items[1].line_total, 50);
+});
+
+test('Apply best available discount to cart subtotal', async (t) => {
+
+    const cart = makeCart([
+        {
+            cart_item_id: 1,
+            product_id: 10,
+            quantity: 2,
+
+            products: {
+                product_name: 'Test Product',
+                description: 'Discounted product',
+                price: '100.00',
+                stock_quantity: 10,
+                is_active: true,
+
+                discounts: [
+                    {
+                        discount_type: 'percentage',
+                        discount_value: '10.00'
+                    },
+                    {
+                        discount_type: 'fixed',
+                        discount_value: '20.00'
+                    }
+                ]
+            }
+        }
+    ]);
+
+    t.mock.method(
+        cartRepository,
+        'findOrCreateCart',
+        async () => cart
+    );
+
+    const result = await cartService.getCart(7);
+
+    assert.equal(result.items[0].unit_price, 80);
+    assert.equal(result.items[0].line_total, 160);
+    assert.equal(result.subtotal, 160);
+    assert.equal(result.total_quantity, 2);
 });
 
 // Test 3: Reject invalid customer ID
