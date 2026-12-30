@@ -60,7 +60,22 @@ function deleteDiscount(discount_id) {
     });
 }
 
+async function getAllDiscounts() {
+    return prisma.discounts.findMany({
+        include: {
+            products: {
+                select: {
+                    product_id: true,
+                    product_name: true,
+                    price: true
+                }
+            }
+        },
+        orderBy: { discount_id: 'desc' }
+    });
+}
 module.exports = {
+    getAllDiscounts,
     findActive,
     findById,
     createDiscount,

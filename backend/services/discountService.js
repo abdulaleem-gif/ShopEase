@@ -210,7 +210,11 @@ async function deleteDiscount(discount_id) {
     return discountRepository.deleteDiscount(id);
 }
 
+async function getAllDiscounts() {
+    return discountRepository.getAllDiscounts();
+}
 module.exports = {
+    getAllDiscounts,
     getActiveDiscounts,
     createDiscount,
     updateDiscount,

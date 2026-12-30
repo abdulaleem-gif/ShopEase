@@ -385,9 +385,9 @@ async function viewOrderDetails(orderId) {
             order.items ?? order.order_items
         );
 
-        updateStatusBtn.disabled = false;
+        updateStatusBtn.disabled = true;
 
-        detailsStatus.textContent = "";
+        detailsStatus.textContent = "Order status updates are not available yet.";
 
         orderDetailsPanel.scrollIntoView({
             behavior: "smooth"
@@ -473,7 +473,7 @@ async function performUpdateOrderStatus(event) {
         showStatus(error.message, "error");
 
         if (requestId === detailsRequestId) {
-            updateStatusBtn.disabled = false;
+            updateStatusBtn.disabled = true;
         }
 
         return;

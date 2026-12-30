@@ -49,7 +49,16 @@ async function deleteDiscount(req, res, next) {
     }
 }
 
+async function getAllDiscounts(req, res, next) {
+    try {
+        const discounts = await discountService.getAllDiscounts();
+        res.status(200).json(discounts);
+    } catch (error) {
+        next(error);
+    }
+}
 module.exports = {
+    getAllDiscounts,
     getActiveDiscounts,
     createDiscount,
     updateDiscount,

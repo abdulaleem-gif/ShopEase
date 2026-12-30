@@ -113,7 +113,7 @@ async function loadDiscounts() {
     );
 
     try {
-        const data = await apiRequest("/discounts");
+        const data = await apiRequest(DISCOUNT_ENDPOINT);
 
         discounts = extractRecords(data, "discounts");
 
@@ -140,7 +140,7 @@ function renderDiscounts(items) {
         showTableMessage(
             discountsTable,
             7,
-            "No currently active discounts found."
+            "No discounts found."
         );
 
         return;
@@ -155,7 +155,7 @@ function renderDiscounts(items) {
 
         row.appendChild(
             createCell(
-                getProductName(discount.product_id)
+                (discount.products?.product_name ?? getProductName(discount.product_id))
             )
         );
 
@@ -243,7 +243,7 @@ function searchDiscounts() {
         .toLowerCase();
 
     const filtered = discounts.filter(discount =>
-        getProductName(discount.product_id)
+        (discount.products?.product_name ?? getProductName(discount.product_id))
             .toLowerCase()
             .includes(query)
     );

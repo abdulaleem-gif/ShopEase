@@ -40,6 +40,7 @@ function createServer() {
     // Discounts API
     app.use('/api/discounts', discountRoutes);
     app.use('/api/admin/discounts', adminDiscountRoutes);
+    app.use('/api/admin/orders', require('./routes/adminOrderRoutes'));
 
     // ==============================
     // Customer Frontend
