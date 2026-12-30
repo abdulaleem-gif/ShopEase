@@ -472,6 +472,11 @@ async function loadDashboard() {
             endpoint: "/discounts",
             key: "discounts",
             id: "activeDiscounts"
+        },
+        {
+            endpoint: "/admin/orders",
+            key: "orders",
+            id: "totalOrders"
         }
     ];
 
@@ -481,13 +486,13 @@ async function loadDashboard() {
 
     showStatus("Loading dashboard data...");
 
-    setDashboardStat("totalOrders", "N/A");
+
 
 
     showTableMessage(
         tableBody,
         5,
-        "Orders API is not available yet."
+        "Loading recent orders..."
     );
 
     const results = await Promise.allSettled(

@@ -157,7 +157,13 @@ function renderProducts(items) {
             deleteProduct(product, deleteButton);
         });
 
-        actions.append(editButton, deleteButton);
+        const adminId = getUser()?.user_id;
+
+        if (adminId != null && Number(product.owner_admin_id) === Number(adminId)) {
+            actions.append(editButton, deleteButton);
+        } else {
+            actions.textContent = "Read only";
+        }
 
         row.appendChild(actions);
 

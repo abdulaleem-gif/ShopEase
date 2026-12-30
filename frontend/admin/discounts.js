@@ -32,7 +32,12 @@ function extractRecords(data, key) {
 async function loadProducts() {
     const data = await apiRequest(PRODUCT_ENDPOINT);
 
-    products = extractRecords(data, "products");
+    const adminId = getUser()?.user_id;
+
+    products = extractRecords(data, "products").filter(product =>
+        adminId != null &&
+        Number(product.owner_admin_id) === Number(adminId)
+    );
 
     const select = document.getElementById("productId");
 
@@ -228,7 +233,17 @@ function renderDiscounts(items) {
             deleteDiscount(discount, deleteButton);
         });
 
-        actions.append(editButton, deleteButton);
+        const adminId = getUser()?.user_id;
+        const ownerId = discount.products?.owner_admin_id;
+
+        if (adminId != null && ownerId != null && Number(ownerId) === Number(adminId)) {
+            if (products.some(p => Number(p.product_id) === Number(discount.product_id))) {
+                actions.append(editButton);
+            }
+            actions.append(deleteButton);
+        } else {
+            actions.textContent = "Read only";
+        }
 
         row.appendChild(actions);
 
@@ -543,7 +558,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         if (products.length === 0) {
             showStatus(
-                "Create a product before adding discounts."
+                "Create your own product before adding discounts."
             );
         } else {
             hideStatus();

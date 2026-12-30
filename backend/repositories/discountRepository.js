@@ -61,7 +61,8 @@ async function getAllDiscounts() {
                 select: {
                     product_id: true,
                     product_name: true,
-                    price: true
+                    price: true,
+                    owner_admin_id: true
                 }
             }
         },
