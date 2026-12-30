@@ -335,9 +335,20 @@ test('Create order with discount and clear cart', async (t) => {
         );
 });
 
-function cleanupCheckout(t) {
+function cleanupCheckout(
+    t,
+    customers = [fixtures.customer],
+    extraProductIds = []
+) {
+    const customerIds = customers.map(
+        customer => customer.user_id
+    );
 
-    const customerId = fixtures.customer.user_id;
+    const protectedOrderIds = [
+        fixtures.order.order_id,
+        fixtures.otherOrder.order_id
+    ];
+
     const productId = fixtures.product.product_id;
 
     t.after(async () => {
@@ -346,7 +357,7 @@ function cleanupCheckout(t) {
 
             const orders = await tx.orders.findMany({
                 where: {
-                    customer_id: customerId,
+                    customer_id: { in: customerIds },
                     order_id: {
                         not: fixtures.order.order_id
                     }
@@ -375,8 +386,20 @@ function cleanupCheckout(t) {
             });
 
             await tx.carts.deleteMany({
-                where: { customer_id: customerId }
+                 where: {
+                   customer_id: { in: customerIds }
+             }
             });
+
+            if (extraProductIds.length > 0) {
+                 await tx.products.deleteMany({
+                   where: {
+                      product_id: {
+                        in: extraProductIds
+                      }
+                   }
+              });
+            }
 
             await tx.discounts.deleteMany({
                 where: { product_id: productId }
@@ -530,6 +553,159 @@ test('Prevent duplicate concurrent checkout', async (t) => {
     assert.equal(orderCount, 2);
     });
 
+test('Prevent overselling with concurrent customers', async (t) => {
+
+    const customers = [
+        fixtures.customer,
+        fixtures.otherCustomer
+    ];
+
+    cleanupCheckout(t, customers);
+
+    const productId = fixtures.product.product_id;
+
+    // Only one unit is available
+    await prisma.products.update({
+        where: { product_id: productId },
+        data: { stock_quantity: 1 }
+    });
+
+    // Both customers add the same product
+    for (const customer of customers) {
+
+        await prisma.carts.create({
+            data: {
+                customer_id: customer.user_id,
+                cart_items: {
+                    create: {
+                        product_id: productId,
+                        quantity: 1
+                    }
+                }
+            }
+        });
+    }
+
+    // Both customers submit orders concurrently
+    const results = await Promise.all(
+        customers.map(customer =>
+            postOrder(createToken(customer))
+        )
+    );
+
+    const successful = results.filter(
+        result => result.status === 201
+    );
+
+    const rejected = results.filter(
+        result => result.status === 409
+    );
+
+    assert.equal(successful.length, 1);
+    assert.equal(rejected.length, 1);
+
+    // Verify that stock never becomes negative
+    const product = await prisma.products.findUnique({
+        where: { product_id: productId }
+    });
+
+    assert.equal(product.stock_quantity, 0);
+
+    // Verify that only one new order was created
+    const orderCount = await prisma.orders.count({
+        where: {
+            customer_id: {
+                in: customers.map(customer => customer.user_id)
+            }
+        }
+    });
+
+    assert.equal(orderCount, 3);
+});
+
+test('Rollback all stock changes when one product fails', async (t) => {
+
+    const customerId = fixtures.customer.user_id;
+    const firstProductId = fixtures.product.product_id;
+
+    // Create a second product with insufficient stock
+    const secondProduct = await prisma.products.create({
+        data: {
+            category_id: fixtures.category.category_id,
+            product_name: 'Rollback Test Product',
+            price: '30.00',
+            stock_quantity: 1
+        }
+    });
+
+    cleanupCheckout(
+        t,
+        [fixtures.customer],
+        [secondProduct.product_id]
+    );
+
+    // Add both products to the cart
+    await prisma.carts.create({
+        data: {
+            customer_id: customerId,
+            cart_items: {
+                create: [
+                    {
+                        product_id: firstProductId,
+                        quantity: 2
+                    },
+                    {
+                        product_id: secondProduct.product_id,
+                        quantity: 2
+                    }
+                ]
+            }
+        }
+    });
+
+    // Submit the order
+    const result = await postOrder(customerToken);
+
+    assert.equal(result.status, 409);
+    assert.equal(result.body.error, 'Insufficient stock');
+
+    // Verify first product stock was restored
+    const firstProduct = await prisma.products.findUnique({
+        where: { product_id: firstProductId }
+    });
+
+    assert.equal(
+        firstProduct.stock_quantity,
+        fixtures.product.stock_quantity
+    );
+
+    // Verify second product stock remains unchanged
+    const savedSecondProduct = await prisma.products.findUnique({
+        where: { product_id: secondProduct.product_id }
+    });
+
+    assert.equal(savedSecondProduct.stock_quantity, 1);
+
+    // Verify no new order was created
+    const orderCount = await prisma.orders.count({
+        where: { customer_id: customerId }
+    });
+
+    assert.equal(orderCount, 1);
+
+    // Verify both products remain in the cart
+    const cart = await prisma.carts.findUnique({
+        where: { customer_id: customerId },
+        include: { cart_items: true }
+    });
+
+    assert.equal(cart.cart_items.length, 2);
+
+    for (const item of cart.cart_items) {
+        assert.equal(item.quantity, 2);
+    }
+});
+
 test('Create order with simulated card payment', async (t) => {
 
     cleanupCheckout(t);
@@ -651,6 +827,90 @@ test('Reject simulated card payment failure', async (t) => {
     assert.equal(cart.cart_items[0].quantity, 2);
     });
 
+test('Reject invalid payment data without changing checkout state', async (t) => {
+
+    cleanupCheckout(t);
+
+    const customerId = fixtures.customer.user_id;
+    const productId = fixtures.product.product_id;
+
+    await prisma.carts.create({
+        data: {
+            customer_id: customerId,
+            cart_items: {
+                create: {
+                    product_id: productId,
+                    quantity: 2
+                }
+            }
+        }
+    });
+
+    const invalidInputs = [
+
+        {
+            payment_method: 'invalid_method'
+        },
+
+        {
+            payment_method: 'credit_card',
+            simulation_result: 'invalid_result'
+        },
+
+        {
+            payment_method: 'cash_on_delivery',
+            simulation_result: 'success'
+        }
+    ];
+
+    for (const input of invalidInputs) {
+
+        const result = await postOrder(
+            customerToken,
+            input
+        );
+
+        assert.equal(result.status, 400);
+    }
+
+    // Verify stock remains unchanged
+    const product = await prisma.products.findUnique({
+        where: { product_id: productId }
+    });
+
+    assert.equal(
+        product.stock_quantity,
+        fixtures.product.stock_quantity
+    );
+
+    // Verify no new order was created
+    const orderCount = await prisma.orders.count({
+        where: { customer_id: customerId }
+    });
+
+    assert.equal(orderCount, 1);
+
+    // Verify no payment was created
+    const paymentCount = await prisma.payments.count({
+        where: {
+            orders: {
+                customer_id: customerId
+            }
+        }
+    });
+
+    assert.equal(paymentCount, 0);
+
+    // Verify cart remains unchanged
+    const cart = await prisma.carts.findUnique({
+        where: { customer_id: customerId },
+        include: { cart_items: true }
+    });
+
+    assert.equal(cart.cart_items.length, 1);
+    assert.equal(cart.cart_items[0].quantity, 2);
+    });
+
 test('Rollback checkout when payment persistence fails', async (t) => {
 
     cleanupCheckout(t);
@@ -732,6 +992,53 @@ assert.equal(
 
     assert.equal(cart.cart_items.length, 1);
     assert.equal(cart.cart_items[0].quantity, 2);
+    });
+
+test('Ignore client supplied amount and payment status', async (t) => {
+
+    cleanupCheckout(t);
+
+    const customerId = fixtures.customer.user_id;
+    const productId = fixtures.product.product_id;
+
+    await prisma.carts.create({
+        data: {
+            customer_id: customerId,
+            cart_items: {
+                create: {
+                    product_id: productId,
+                    quantity: 2
+                }
+            }
+        }
+    });
+
+    const result = await postOrder(customerToken, {
+        payment_method: 'cash_on_delivery',
+        amount: 1,
+        payment_status: 'paid'
+    });
+
+    assert.equal(result.status, 201);
+
+    const order = result.body.order;
+
+    // Backend calculates the correct amount
+    assert.equal(Number(order.total_amount), 100);
+    assert.equal(Number(order.payments.amount), 100);
+
+    // Cash on delivery must remain pending
+    assert.equal(order.payments.payment_status, 'pending');
+
+    // Verify persisted payment
+    const savedPayment = await prisma.payments.findUnique({
+        where: {
+            order_id: order.order_id
+        }
+    });
+
+    assert.equal(Number(savedPayment.amount), 100);
+    assert.equal(savedPayment.payment_status, 'pending');
     });
 
 after(async () => {
