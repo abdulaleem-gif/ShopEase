@@ -567,3 +567,96 @@ for administrators until ownership is explicitly assigned.
 
 KAN-28 and KAN-38 remain In Progress.
 
+## 22. Final Integration Update
+
+Date: 2026-12-30.
+
+Main baseline: 2d3eb5a.
+
+Integration branch:
+fix/KAN-28-frontend-api-integration
+
+This section supersedes earlier implementation
+status summaries. Historical test results remain
+valid only for their original baselines.
+
+| Requirement | Jira | Implementation Evidence | Status |
+|---|---|---|---|
+| Repository Pattern | KAN-24 | PR #16 merged | Implemented |
+| Singleton Pattern | KAN-25 | PR #17 merged | Implemented |
+| Secure Admin Creation | KAN-35 | PR #15 merged | Implemented |
+| Product and Category Management | KAN-16, KAN-17 | PR #21 merged | Implemented |
+| Shopping Cart | KAN-20 | cartService.js | Implemented |
+| Customer Order Management | KAN-21 | PR #18 merged | Implemented |
+| Simulated Payments | KAN-33 | PR #18 merged | Implemented |
+| Admin Order Ownership | KAN-21, KAN-37 | adminOrderRepository.js | Implemented |
+| Order Status Transitions | KAN-21 | adminOrderService.js | Implemented |
+| Discount Ownership | KAN-23, KAN-37 | discountRepository.js | Final verification pending |
+| Frontend API Integration | KAN-28 | Customer and admin frontend | Final verification pending |
+| Docker Deployment | KAN-32 | Docker Compose configuration | Final verification pending |
+
+### Remaining Requirements and Limitations
+
+- Customer profile update requires scope confirmation.
+- Order cancellation and refunds are deferred.
+- Shared orders are read-only for administrators.
+- Payment status is independent of delivery status.
+- Shipping address persistence is not implemented.
+- Official SRS requirement identifiers require reconciliation.
+- Final automated and browser verification is pending.
+- Team review and acceptance are pending.
+
+### Final Test Results
+
+Pending execution on the final integration baseline.
+
+## 23. Official SRS Requirements Traceability
+
+Source: Software Eng Lab Phase 2-1.pdf,
+Sections 1.3 and 1.4.
+
+The following identifiers supersede the provisional
+functional requirement identifiers used earlier.
+
+| SRS ID | Requirement | Jira |
+|---|---|---|
+| G01 | Browse prices | KAN-16, KAN-26 |
+| G02 | Browse products | KAN-16, KAN-26 |
+| G03 | View discounts | KAN-23 |
+| G04 | View ratings and offers | KAN-22, KAN-23 |
+| C01 | Customer registration | KAN-34 |
+| C02 | Add products to cart | KAN-20 |
+| C03 | Submit purchase requests | KAN-21 |
+| C04 | Rate and review products | KAN-22 |
+| C05 | Search products | KAN-36 |
+| C06 | Remove products from cart | KAN-20 |
+| A01 | Create administrator accounts | KAN-35 |
+| A02 | Insert products | KAN-16 |
+| A03 | Manage categories | KAN-17 |
+| A04 | Update prices | KAN-16 |
+| A05 | Create discounts | KAN-23 |
+| A06 | Manage customer orders | KAN-21, KAN-37 |
+| A07 | Update product quantities | KAN-16 |
+| A08 | Update discounts | KAN-23 |
+| A09 | Delete discounts | KAN-23 |
+| P01 | Simulated card payment | KAN-33 |
+| P02 | Cash on delivery | KAN-33 |
+
+### Official Non-Functional Requirements
+
+| ID | Requirement | Verification |
+|---|---|---|
+| NF01 | Search response within 2 seconds | Final measurement pending |
+| NF02 | Secure password hashing | bcrypt implemented |
+| NF03 | Encrypted external card transmission | Not applicable to simulated payments |
+| NF04 | Production reliability targets | Not verified in local environment |
+
+### Additional Business Rules
+
+- Admin access to orders, discounts and administrative
+  reviews is restricted by product ownership.
+- Inventory is deducted at checkout rather than when
+  adding products to the cart. Team approval required.
+- Payment status remains independent of delivery status.
+
+Final test execution and team acceptance are pending.

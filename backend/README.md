@@ -1,25 +1,62 @@
 # Backend
 
-The backend will implement the REST API, business logic and data access layers in the ShopEase SRS.
+ShopEase backend implements RESTful APIs using
+Node.js, Express.js, PostgreSQL and Prisma ORM.
 
-- `controllers/`: REST API request and response handling.
-- `services/`: Business rules and application operations.
-- `repositories/`: Database access and persistence.
-- `models/`: Application entities and data models.
-- `tests/`: Backend unit and integration tests.
+## Architecture
 
-Planned authentication: JWT with role-based authorization. The backend uses JavaScript on Node.js, without an external framework for now. Only a technical health endpoint (GET /api/health) and static frontend serving are implemented. Business endpoints, authentication and database integration are future sprint tasks.
+- controllers/: HTTP request and response handling.
+- services/: Business logic and validation.
+- repositories/: Database access and persistence.
+- middlewares/: Authentication and authorization.
+- routes/: REST API endpoint definitions.
+- tests/: Automated unit and integration tests.
+- prisma/: Database schema, migrations and seeding.
 
-## Run locally
+## Implemented Design Patterns
 
-Requires Node.js 20 or newer. From the repository root:
+- Repository Design Pattern.
+- Singleton Design Pattern.
 
-```sh
-cd backend
+## Run Locally
+
+Requirements:
+
+- Node.js 22 recommended.
+- PostgreSQL.
+- Local environment configuration.
+
+From the backend directory:
+
+```bash
+npm ci
+npx prisma generate
+npx prisma migrate deploy
 npm start
 ```
 
-Open http://localhost:3000 to see the starter page. Run `npm test` in the backend directory to check the starter server. No npm dependencies are required.
+Configure the local .env file before starting.
+Never commit credentials or JWT secrets.
+
+## Automated Testing
+
+Unit tests:
+
+```bash
+npm test
+```
+
+Integration tests:
+
+```bash
+npm run test:prepare
+npm run test:integration
+```
+
+Integration tests use the separate shopease_test
+database. Test files run sequentially to reduce
+shared database conflicts.
+
 ### Unit Tests
 Run:
 ```bash
