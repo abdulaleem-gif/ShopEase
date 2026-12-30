@@ -284,6 +284,54 @@ test('Create order with discount and clear cart', async (t) => {
         where: { product_id: productId }
     });
 
+    // Verify ineligible discounts are ignored
+    const now = Date.now();
+
+    const ignoredDiscounts = [
+        {
+            start_date: new Date(now - 7200000),
+            end_date: new Date(now - 3600000),
+            is_active: true
+        },
+        {
+            start_date: new Date(now + 3600000),
+            end_date: new Date(now + 7200000),
+            is_active: true
+        },
+        {
+            start_date: new Date(now - 3600000),
+            end_date: new Date(now + 3600000),
+            is_active: false
+        }
+    ];
+
+    for (const dates of ignoredDiscounts) {
+        await prisma.discounts.create({
+            data: {
+                product_id: productId,
+                discount_type: 'percentage',
+                discount_value: '50.00',
+                ...dates
+            }
+        });
+    }
+
+    // Verify the actual cart API before checkout
+    const cartResult = await getRequest(
+        '/api/cart',
+        customerToken
+    );
+
+    assert.equal(cartResult.status, 200);
+
+    const pricedCart = cartResult.body.cart;
+
+    assert.equal(pricedCart.items.length, 1);
+    assert.equal(pricedCart.items[0].quantity, 2);
+    assert.equal(pricedCart.items[0].unit_price, 40);
+    assert.equal(pricedCart.items[0].line_total, 80);
+    assert.equal(pricedCart.subtotal, 80);
+
     // Submit the order
     const result = await postOrder(customerToken);
 
@@ -303,6 +351,16 @@ test('Create order with discount and clear cart', async (t) => {
     assert.equal(order.customer_id, customerId);
     assert.equal(order.order_status, 'pending');
     assert.equal(Number(order.total_amount), 80);
+
+    assert.equal(
+        pricedCart.subtotal,
+        Number(order.total_amount)
+    );
+
+    assert.equal(
+        pricedCart.subtotal,
+        Number(order.payments.amount)
+    );
     assert.equal(order.order_items.length, 1);
     assert.equal(order.order_items[0].quantity, 2);
     assert.equal(Number(order.order_items[0].unit_price), 40);

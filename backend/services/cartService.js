@@ -1,3 +1,4 @@
+const { calculateUnitPrice, formatCents } = require('./pricingService');
 
 const cartRepository = require('../repositories/cartRepository');
 
@@ -43,18 +44,20 @@ function validateQuantity(value) {
     return quantity;
 }
 
-// Convert Prisma Decimal values to numbers
-function toNumber(value) {
-    return Number(value);
-}
 
 // Format cart and calculate totals
 function formatCart(cart) {
+    let subtotalCents = 0n;
     const items = cart.cart_items.map((item) => {
-        const price = toNumber(item.products.price);
-        const line_total = Number(
-            (price * item.quantity).toFixed(2)
-        );
+        const unitCents = calculateUnitPrice(item.products);
+
+        const price = Number(formatCents(unitCents));
+
+        const lineCents = unitCents * BigInt(item.quantity);
+
+        subtotalCents += lineCents;
+
+        const line_total = Number(formatCents(lineCents));
 
         return {
             cart_item_id: item.cart_item_id,
@@ -69,10 +72,7 @@ function formatCart(cart) {
         };
     });
 
-    const subtotal = Number(
-        items.reduce((total, item) => total + item.line_total, 0)
-            .toFixed(2)
-    );
+    const subtotal = Number(formatCents(subtotalCents));
 
     const total_quantity = items.reduce(
         (total, item) => total + item.quantity,
