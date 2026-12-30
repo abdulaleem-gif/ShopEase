@@ -1,4 +1,4 @@
-
+const prisma = require('./repositories/prismaClient');
 const authRoutes = require('./routes/authRoutes');
 const express = require('express');
 const http = require('node:http');
@@ -21,6 +21,8 @@ function createServer() {
 
     // Health Check
     app.get('/api/health', healthController);
+
+    // API Routes
     app.use('/api/auth', authRoutes);
     app.use('/api/admin', adminAccessRoutes);
 
@@ -51,6 +53,7 @@ function createServer() {
         ['/', '/index.html', '/styles.css', '/api/health'],
         (req, res) => {
             res.set('Allow', 'GET, HEAD');
+
             res.status(405).json({
                 error: 'Method not allowed'
             });
@@ -64,15 +67,16 @@ function createServer() {
         });
     });
 
-    // Error Handling
+    // Secure Error Handling - KAN-39
     app.use((err, req, res, next) => {
         if (res.headersSent) {
             return next(err);
         }
 
-        console.error(err);
-
         const status = err.status || 500;
+
+        // Avoid logging sensitive request data
+        console.error('Request failed', { status });
 
         res.status(status).json({
             error: status >= 500
@@ -89,9 +93,56 @@ if (require.main === module) {
     const port = Number(process.env.PORT || 3000);
     const host = process.env.HOST || '127.0.0.1';
 
-    createServer().listen(port, host, () => {
+    const server = createServer().listen(port, host, () => {
         console.log(`ShopEase running on http://${host}:${port}`);
     });
+
+    let isShuttingDown = false;
+
+    async function shutdown() {
+        if (isShuttingDown) {
+            return;
+        }
+
+        isShuttingDown = true;
+
+        console.log('Shutting down server...');
+
+        const timeout = setTimeout(() => {
+            console.error('Shutdown timed out');
+            process.exit(1);
+        }, 10000);
+
+        timeout.unref();
+
+        try {
+            await new Promise((resolve, reject) => {
+                server.close((error) => {
+                    if (error) {
+                        reject(error);
+                    } else {
+                        resolve();
+                    }
+                });
+            });
+        } catch (error) {
+            console.error('Failed to close HTTP server');
+            process.exitCode = 1;
+        } finally {
+            try {
+                await prisma.$disconnect();
+                console.log('Database disconnected');
+            } catch (error) {
+                console.error('Failed to disconnect database');
+                process.exitCode = 1;
+            }
+
+            clearTimeout(timeout);
+        }
+    }
+
+    process.on('SIGINT', shutdown);
+    process.on('SIGTERM', shutdown);
 }
 
 module.exports = { createServer };
