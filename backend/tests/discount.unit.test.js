@@ -1,3 +1,4 @@
+
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -5,12 +6,32 @@ const discountService = require('../services/discountService');
 const discountRepository = require('../repositories/discountRepository');
 const productRepository = require('../repositories/productRepository');
 
+const ADMIN_ID = 1;
+
 const validDiscount = {
     product_id: 1,
     discount_type: 'percentage',
     discount_value: 20,
     start_date: '2026-12-01T00:00:00.000Z',
     end_date: '2027-01-01T00:00:00.000Z'
+};
+
+const ownedProduct = {
+    product_id: 1,
+    owner_admin_id: ADMIN_ID
+};
+
+const ownedDiscount = {
+    discount_id: 1,
+    product_id: 1,
+    discount_type: 'percentage',
+    discount_value: 20,
+    start_date: new Date('2026-12-01T00:00:00.000Z'),
+    end_date: new Date('2027-01-01T00:00:00.000Z'),
+    is_active: true,
+    products: {
+        owner_admin_id: ADMIN_ID
+    }
 };
 
 // Test 1: Get active discounts
@@ -36,7 +57,7 @@ test('Create a valid percentage discount', async (t) => {
     t.mock.method(
         productRepository,
         'findById',
-        async () => ({ product_id: 1 })
+        async () => ownedProduct
     );
 
     const createDiscount = t.mock.method(
@@ -45,7 +66,10 @@ test('Create a valid percentage discount', async (t) => {
         async (data) => ({ discount_id: 1, ...data })
     );
 
-    const result = await discountService.createDiscount(validDiscount);
+    const result = await discountService.createDiscount(
+        validDiscount,
+        ADMIN_ID
+    );
 
     assert.equal(result.product_id, 1);
     assert.equal(result.discount_type, 'percentage');
@@ -60,7 +84,7 @@ test('Create a valid fixed discount', async (t) => {
     t.mock.method(
         productRepository,
         'findById',
-        async () => ({ product_id: 1 })
+        async () => ownedProduct
     );
 
     const createDiscount = t.mock.method(
@@ -73,7 +97,7 @@ test('Create a valid fixed discount', async (t) => {
         ...validDiscount,
         discount_type: 'fixed',
         discount_value: 15
-    });
+    }, ADMIN_ID);
 
     assert.equal(result.discount_type, 'fixed');
     assert.equal(result.discount_value, 15);
@@ -92,7 +116,7 @@ test('Reject invalid discount type', async (t) => {
         discountService.createDiscount({
             ...validDiscount,
             discount_type: 'invalid'
-        }),
+        }, ADMIN_ID),
         { message: 'Discount type must be percentage or fixed', status: 400 }
     );
 
@@ -100,12 +124,12 @@ test('Reject invalid discount type', async (t) => {
 });
 
 // Test 5: Reject zero discount value
-test('Reject zero discount value', async (t) => {
+test('Reject zero discount value', async () => {
     await assert.rejects(
         discountService.createDiscount({
             ...validDiscount,
             discount_value: 0
-        }),
+        }, ADMIN_ID),
         { message: 'Discount value must be greater than zero', status: 400 }
     );
 });
@@ -116,7 +140,7 @@ test('Reject negative discount value', async () => {
         discountService.createDiscount({
             ...validDiscount,
             discount_value: -10
-        }),
+        }, ADMIN_ID),
         { message: 'Discount value must be greater than zero', status: 400 }
     );
 });
@@ -127,7 +151,7 @@ test('Reject percentage discount greater than 100', async () => {
         discountService.createDiscount({
             ...validDiscount,
             discount_value: 101
-        }),
+        }, ADMIN_ID),
         {
             message: 'Percentage discount cannot exceed 100',
             status: 400
@@ -141,7 +165,7 @@ test('Reject invalid discount dates', async () => {
         discountService.createDiscount({
             ...validDiscount,
             start_date: 'invalid-date'
-        }),
+        }, ADMIN_ID),
         { message: 'Invalid start date', status: 400 }
     );
 });
@@ -153,7 +177,7 @@ test('Reject end date before start date', async () => {
             ...validDiscount,
             start_date: '2027-01-01T00:00:00.000Z',
             end_date: '2026-12-01T00:00:00.000Z'
-        }),
+        }, ADMIN_ID),
         {
             message: 'End date must be later than start date',
             status: 400
@@ -169,15 +193,11 @@ test('Reject discount for missing product', async (t) => {
         async () => assert.fail('Discount should not be created')
     );
 
-    t.mock.method(
-        productRepository,
-        'findById',
-        async () => null
-    );
+    t.mock.method(productRepository, 'findById', async () => null);
 
     await assert.rejects(
-        discountService.createDiscount(validDiscount),
-        { message: 'Product not found', status: 404 }
+        discountService.createDiscount(validDiscount, ADMIN_ID),
+        { message: 'Product not found or access denied', status: 404 }
     );
 
     assert.equal(createDiscount.mock.callCount(), 0);
@@ -195,41 +215,55 @@ test('Reject invalid product ID', async (t) => {
         discountService.createDiscount({
             ...validDiscount,
             product_id: 'abc'
-        }),
+        }, ADMIN_ID),
         { message: 'Invalid product ID', status: 400 }
     );
 
     assert.equal(findProduct.mock.callCount(), 0);
 });
 
-// Test 12: Reject updating missing discount
-test('Reject updating missing discount', async (t) => {
+// Test 12: Reject creating discount for another admin's product
+test('Reject discount for a product owned by another admin', async (t) => {
     t.mock.method(
-        discountRepository,
+        productRepository,
         'findById',
-        async () => null
+        async () => ({
+            product_id: 1,
+            owner_admin_id: 2
+        })
+    );
+
+    const createDiscount = t.mock.method(
+        discountRepository,
+        'createDiscount',
+        async () => assert.fail('Discount should not be created')
     );
 
     await assert.rejects(
-        discountService.updateDiscount(99, { discount_value: 10 }),
+        discountService.createDiscount(validDiscount, ADMIN_ID)
+    );
+
+    assert.equal(createDiscount.mock.callCount(), 0);
+});
+
+// Test 13: Reject updating missing discount
+test('Reject updating missing discount', async (t) => {
+    t.mock.method(discountRepository, 'findById', async () => null);
+
+    await assert.rejects(
+        discountService.updateDiscount(99, {
+            discount_value: 10
+        }, ADMIN_ID),
         { message: 'Discount not found', status: 404 }
     );
 });
 
-// Test 13: Update valid discount
+// Test 14: Update valid discount
 test('Update a valid discount', async (t) => {
     t.mock.method(
         discountRepository,
         'findById',
-        async () => ({
-            discount_id: 1,
-            product_id: 1,
-            discount_type: 'percentage',
-            discount_value: 20,
-            start_date: new Date('2026-12-01T00:00:00.000Z'),
-            end_date: new Date('2027-01-01T00:00:00.000Z'),
-            is_active: true
-        })
+        async () => ownedDiscount
     );
 
     const updateDiscount = t.mock.method(
@@ -241,14 +275,40 @@ test('Update a valid discount', async (t) => {
     const result = await discountService.updateDiscount(1, {
         discount_value: 30,
         is_active: false
-    });
+    }, ADMIN_ID);
 
     assert.equal(result.discount_value, 30);
     assert.equal(result.is_active, false);
     assert.equal(updateDiscount.mock.callCount(), 1);
 });
 
-// Test 14: Reject invalid discount ID when updating
+// Test 15: Reject updating another admin's discount
+test('Reject updating a discount for another admin', async (t) => {
+    t.mock.method(
+        discountRepository,
+        'findById',
+        async () => ({
+            ...ownedDiscount,
+            products: { owner_admin_id: 2 }
+        })
+    );
+
+    const updateDiscount = t.mock.method(
+        discountRepository,
+        'updateDiscount',
+        async () => assert.fail('Discount should not be updated')
+    );
+
+    await assert.rejects(
+        discountService.updateDiscount(1, {
+            discount_value: 30
+        }, ADMIN_ID)
+    );
+
+    assert.equal(updateDiscount.mock.callCount(), 0);
+});
+
+// Test 16: Reject invalid discount ID when updating
 test('Reject invalid discount ID when updating', async (t) => {
     const findDiscount = t.mock.method(
         discountRepository,
@@ -257,55 +317,47 @@ test('Reject invalid discount ID when updating', async (t) => {
     );
 
     await assert.rejects(
-        discountService.updateDiscount('abc', { discount_value: 10 }),
+        discountService.updateDiscount('abc', {
+            discount_value: 10
+        }, ADMIN_ID),
         { message: 'Invalid discount ID', status: 400 }
     );
 
     assert.equal(findDiscount.mock.callCount(), 0);
 });
 
-// Test 15: Reject invalid is_active value
+// Test 17: Reject invalid is_active value
 test('Reject non-boolean is_active value', async (t) => {
     t.mock.method(
         discountRepository,
         'findById',
-        async () => ({
-            discount_id: 1,
-            product_id: 1,
-            discount_type: 'percentage',
-            discount_value: 20,
-            start_date: new Date('2026-12-01T00:00:00.000Z'),
-            end_date: new Date('2027-01-01T00:00:00.000Z'),
-            is_active: true
-        })
+        async () => ownedDiscount
     );
 
     await assert.rejects(
-        discountService.updateDiscount(1, { is_active: 'false' }),
+        discountService.updateDiscount(1, {
+            is_active: 'false'
+        }, ADMIN_ID),
         { message: 'is_active must be a boolean', status: 400 }
     );
 });
 
-// Test 16: Reject deleting missing discount
+// Test 18: Reject deleting missing discount
 test('Reject deleting missing discount', async (t) => {
-    t.mock.method(
-        discountRepository,
-        'findById',
-        async () => null
-    );
+    t.mock.method(discountRepository, 'findById', async () => null);
 
     await assert.rejects(
-        discountService.deleteDiscount(99),
+        discountService.deleteDiscount(99, ADMIN_ID),
         { message: 'Discount not found', status: 404 }
     );
 });
 
-// Test 17: Delete existing discount
+// Test 19: Delete existing discount
 test('Delete an existing discount', async (t) => {
     t.mock.method(
         discountRepository,
         'findById',
-        async () => ({ discount_id: 1 })
+        async () => ownedDiscount
     );
 
     const deleteDiscount = t.mock.method(
@@ -314,8 +366,32 @@ test('Delete an existing discount', async (t) => {
         async () => ({ discount_id: 1 })
     );
 
-    const result = await discountService.deleteDiscount(1);
+    const result = await discountService.deleteDiscount(1, ADMIN_ID);
 
     assert.equal(result.discount_id, 1);
     assert.equal(deleteDiscount.mock.callCount(), 1);
+});
+
+// Test 20: Reject deleting another admin's discount
+test('Reject deleting a discount for another admin', async (t) => {
+    t.mock.method(
+        discountRepository,
+        'findById',
+        async () => ({
+            ...ownedDiscount,
+            products: { owner_admin_id: 2 }
+        })
+    );
+
+    const deleteDiscount = t.mock.method(
+        discountRepository,
+        'deleteDiscount',
+        async () => assert.fail('Discount should not be deleted')
+    );
+
+    await assert.rejects(
+        discountService.deleteDiscount(1, ADMIN_ID)
+    );
+
+    assert.equal(deleteDiscount.mock.callCount(), 0);
 });

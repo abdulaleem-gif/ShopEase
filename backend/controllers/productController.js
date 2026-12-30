@@ -31,7 +31,10 @@ async function getProductById(req, res, next) {
 
 async function createProduct(req, res, next) {
     try {
-        const product = await productService.createProduct(req.body);
+        const product = await productService.createProduct(
+            req.body,
+            req.user.user_id
+        );
 
         res.status(201).json(product);
     } catch (error) {
@@ -42,9 +45,11 @@ async function createProduct(req, res, next) {
 async function updateProduct(req, res, next) {
     try {
         const product_id = Number(req.params.id);
+
         const product = await productService.updateProduct(
             product_id,
-            req.body
+            req.body,
+            req.user.user_id
         );
 
         res.status(200).json(product);
@@ -56,7 +61,11 @@ async function updateProduct(req, res, next) {
 async function deleteProduct(req, res, next) {
     try {
         const product_id = Number(req.params.id);
-        await productService.deleteProduct(product_id);
+
+        await productService.deleteProduct(
+            product_id,
+            req.user.user_id
+        );
 
         res.status(200).json({
             message: 'Product deleted successfully'

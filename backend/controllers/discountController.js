@@ -1,20 +1,21 @@
+
 const discountService = require('../services/discountService');
 
-// Public: Get active discounts
 async function getActiveDiscounts(req, res, next) {
     try {
         const discounts = await discountService.getActiveDiscounts();
-
         res.status(200).json(discounts);
     } catch (error) {
         next(error);
     }
 }
 
-// Admin: Create discount
 async function createDiscount(req, res, next) {
     try {
-        const discount = await discountService.createDiscount(req.body);
+        const discount = await discountService.createDiscount(
+            req.body,
+            req.user.user_id
+        );
 
         res.status(201).json(discount);
     } catch (error) {
@@ -22,12 +23,12 @@ async function createDiscount(req, res, next) {
     }
 }
 
-// Admin: Update discount
 async function updateDiscount(req, res, next) {
     try {
         const discount = await discountService.updateDiscount(
             req.params.id,
-            req.body
+            req.body,
+            req.user.user_id
         );
 
         res.status(200).json(discount);
@@ -36,10 +37,12 @@ async function updateDiscount(req, res, next) {
     }
 }
 
-// Admin: Delete discount
 async function deleteDiscount(req, res, next) {
     try {
-        await discountService.deleteDiscount(req.params.id);
+        await discountService.deleteDiscount(
+            req.params.id,
+            req.user.user_id
+        );
 
         res.status(200).json({
             message: 'Discount deleted successfully'

@@ -5,6 +5,8 @@ const assert = require('node:assert/strict');
 const productService = require('../services/productService');
 const productRepository = require('../repositories/productRepository');
 
+const ADMIN_ID = 1;
+
 // Test 1: Get all products
 test('Get all products', async (t) => {
     const products = [
@@ -31,11 +33,7 @@ test('Get product by ID', async (t) => {
         product_name: 'Laptop'
     };
 
-    t.mock.method(
-        productRepository,
-        'findById',
-        async () => product
-    );
+    t.mock.method(productRepository, 'findById', async () => product);
 
     const result = await productService.getProductById(1);
 
@@ -60,11 +58,7 @@ test('Reject invalid product ID', async (t) => {
 
 // Test 4: Reject product that does not exist
 test('Reject missing product', async (t) => {
-    t.mock.method(
-        productRepository,
-        'findById',
-        async () => null
-    );
+    t.mock.method(productRepository, 'findById', async () => null);
 
     await assert.rejects(
         productService.getProductById(99),
@@ -95,12 +89,13 @@ test('Create a valid product', async (t) => {
         price: '1000',
         stock_quantity: '5',
         category_id: '1'
-    });
+    }, ADMIN_ID);
 
     assert.equal(result.product_name, 'Laptop');
     assert.equal(result.price, 1000);
     assert.equal(result.stock_quantity, 5);
     assert.equal(result.category_id, 1);
+    assert.equal(result.owner_admin_id, ADMIN_ID);
     assert.equal(createProduct.mock.callCount(), 1);
 });
 
@@ -112,7 +107,7 @@ test('Reject empty product name', async () => {
             price: 100,
             stock_quantity: 5,
             category_id: 1
-        }),
+        }, ADMIN_ID),
         { message: 'Product name is required', status: 400 }
     );
 });
@@ -125,7 +120,7 @@ test('Reject invalid product price', async () => {
             price: 0,
             stock_quantity: 5,
             category_id: 1
-        }),
+        }, ADMIN_ID),
         { message: 'Price must be greater than zero', status: 400 }
     );
 });
@@ -138,7 +133,7 @@ test('Reject negative stock quantity', async () => {
             price: 100,
             stock_quantity: -5,
             category_id: 1
-        }),
+        }, ADMIN_ID),
         {
             message: 'Stock quantity must be a non-negative integer',
             status: 400
@@ -157,9 +152,7 @@ test('Reject missing category', async (t) => {
     const createProduct = t.mock.method(
         productRepository,
         'createProduct',
-        async () => {
-            assert.fail('Product should not be created');
-        }
+        async () => assert.fail('Product should not be created')
     );
 
     await assert.rejects(
@@ -168,7 +161,7 @@ test('Reject missing category', async (t) => {
             price: 100,
             stock_quantity: 5,
             category_id: 1
-        }),
+        }, ADMIN_ID),
         { message: 'Category not found', status: 404 }
     );
 
@@ -178,17 +171,13 @@ test('Reject missing category', async (t) => {
 
 // Test 10: Reject updating missing product
 test('Reject updating a missing product', async (t) => {
-    t.mock.method(
-        productRepository,
-        'findById',
-        async () => null
-    );
+    t.mock.method(productRepository, 'findById', async () => null);
 
     await assert.rejects(
         productService.updateProduct(99, {
             product_name: 'New Laptop'
-        }),
-        { message: 'Product not found', status: 404 }
+        }, ADMIN_ID),
+        { message: 'Product not found or access denied', status: 404 }
     );
 });
 
@@ -197,7 +186,10 @@ test('Update a valid product', async (t) => {
     t.mock.method(
         productRepository,
         'findById',
-        async () => ({ product_id: 1 })
+        async () => ({
+            product_id: 1,
+            owner_admin_id: ADMIN_ID
+        })
     );
 
     const updateProduct = t.mock.method(
@@ -212,33 +204,58 @@ test('Update a valid product', async (t) => {
     const result = await productService.updateProduct(1, {
         product_name: ' New Laptop ',
         price: 1200
-    });
+    }, ADMIN_ID);
 
     assert.equal(result.product_name, 'New Laptop');
     assert.equal(result.price, 1200);
     assert.equal(updateProduct.mock.callCount(), 1);
 });
 
-// Test 12: Reject deleting missing product
-test('Reject deleting a missing product', async (t) => {
+// Test 12: Reject updating another admin's product
+test('Reject updating a product owned by another admin', async (t) => {
     t.mock.method(
         productRepository,
         'findById',
-        async () => null
+        async () => ({
+            product_id: 1,
+            owner_admin_id: 2
+        })
+    );
+
+    const updateProduct = t.mock.method(
+        productRepository,
+        'updateProduct',
+        async () => assert.fail('Product should not be updated')
     );
 
     await assert.rejects(
-        productService.deleteProduct(99),
-        { message: 'Product not found', status: 404 }
+        productService.updateProduct(1, {
+            product_name: 'Hacked Laptop'
+        }, ADMIN_ID)
+    );
+
+    assert.equal(updateProduct.mock.callCount(), 0);
+});
+
+// Test 13: Reject deleting missing product
+test('Reject deleting a missing product', async (t) => {
+    t.mock.method(productRepository, 'findById', async () => null);
+
+    await assert.rejects(
+        productService.deleteProduct(99, ADMIN_ID),
+        { message: 'Product not found or access denied', status: 404 }
     );
 });
 
-// Test 13: Delete existing product
+// Test 14: Delete existing product
 test('Delete an existing product', async (t) => {
     t.mock.method(
         productRepository,
         'findById',
-        async () => ({ product_id: 1 })
+        async () => ({
+            product_id: 1,
+            owner_admin_id: ADMIN_ID
+        })
     );
 
     const deactivateProduct = t.mock.method(
@@ -247,14 +264,37 @@ test('Delete an existing product', async (t) => {
         async () => ({ product_id: 1, is_active: false })
     );
 
-    const result = await productService.deleteProduct(1);
+    const result = await productService.deleteProduct(1, ADMIN_ID);
 
     assert.equal(result.is_active, false);
     assert.equal(deactivateProduct.mock.callCount(), 1);
 });
 
+// Test 15: Reject deleting another admin's product
+test('Reject deleting a product owned by another admin', async (t) => {
+    t.mock.method(
+        productRepository,
+        'findById',
+        async () => ({
+            product_id: 1,
+            owner_admin_id: 2
+        })
+    );
 
-// Test 14: Search products by name
+    const deactivateProduct = t.mock.method(
+        productRepository,
+        'deactivateProduct',
+        async () => assert.fail('Product should not be deleted')
+    );
+
+    await assert.rejects(
+        productService.deleteProduct(1, ADMIN_ID)
+    );
+
+    assert.equal(deactivateProduct.mock.callCount(), 0);
+});
+
+// Test 16: Search products by name
 test('Search products by name', async (t) => {
     const findAll = t.mock.method(
         productRepository,
@@ -272,7 +312,7 @@ test('Search products by name', async (t) => {
     });
 });
 
-// Test 15: Filter products by category
+// Test 17: Filter products by category
 test('Filter products by category', async (t) => {
     const findAll = t.mock.method(
         productRepository,
@@ -280,16 +320,14 @@ test('Filter products by category', async (t) => {
         async () => []
     );
 
-    await productService.getAllProducts({
-        category_id: '2'
-    });
+    await productService.getAllProducts({ category_id: '2' });
 
     assert.deepEqual(findAll.mock.calls[0].arguments[0], {
         category_id: 2
     });
 });
 
-// Test 16: Filter products by price range
+// Test 18: Filter products by price range
 test('Filter products by minimum and maximum price', async (t) => {
     const findAll = t.mock.method(
         productRepository,
@@ -308,7 +346,7 @@ test('Filter products by minimum and maximum price', async (t) => {
     });
 });
 
-// Test 17: Combine search and filters
+// Test 19: Combine search and filters
 test('Combine product search and filters', async (t) => {
     const findAll = t.mock.method(
         productRepository,
@@ -331,7 +369,7 @@ test('Combine product search and filters', async (t) => {
     });
 });
 
-// Test 18: Ignore empty search
+// Test 20: Ignore empty search
 test('Treat empty search as no search filter', async (t) => {
     const findAll = t.mock.method(
         productRepository,
@@ -339,20 +377,14 @@ test('Treat empty search as no search filter', async (t) => {
         async () => []
     );
 
-    await productService.getAllProducts({
-        search: '   '
-    });
+    await productService.getAllProducts({ search: '   ' });
 
     assert.deepEqual(findAll.mock.calls[0].arguments[0], {});
 });
 
-// Test 19: Return empty results when no products match
+// Test 21: Return empty results when no products match
 test('Return empty array when no products match search', async (t) => {
-    t.mock.method(
-        productRepository,
-        'findAll',
-        async () => []
-    );
+    t.mock.method(productRepository, 'findAll', async () => []);
 
     const result = await productService.getAllProducts({
         search: 'NonExistingProduct'
@@ -361,7 +393,7 @@ test('Return empty array when no products match search', async (t) => {
     assert.deepEqual(result, []);
 });
 
-// Test 20: Reject invalid category filter
+// Test 22: Reject invalid category filter
 test('Reject invalid category filter', async (t) => {
     const findAll = t.mock.method(
         productRepository,
@@ -370,16 +402,14 @@ test('Reject invalid category filter', async (t) => {
     );
 
     await assert.rejects(
-        productService.getAllProducts({
-            category_id: 'abc'
-        }),
+        productService.getAllProducts({ category_id: 'abc' }),
         { message: 'Invalid category ID', status: 400 }
     );
 
     assert.equal(findAll.mock.callCount(), 0);
 });
 
-// Test 21: Reject negative minimum price
+// Test 23: Reject negative minimum price
 test('Reject negative minimum price', async (t) => {
     const findAll = t.mock.method(
         productRepository,
@@ -388,9 +418,7 @@ test('Reject negative minimum price', async (t) => {
     );
 
     await assert.rejects(
-        productService.getAllProducts({
-            min_price: '-10'
-        }),
+        productService.getAllProducts({ min_price: '-10' }),
         {
             message: 'Minimum price must be a non-negative number',
             status: 400
@@ -400,7 +428,7 @@ test('Reject negative minimum price', async (t) => {
     assert.equal(findAll.mock.callCount(), 0);
 });
 
-// Test 22: Reject invalid maximum price
+// Test 24: Reject invalid maximum price
 test('Reject invalid maximum price', async (t) => {
     const findAll = t.mock.method(
         productRepository,
@@ -409,9 +437,7 @@ test('Reject invalid maximum price', async (t) => {
     );
 
     await assert.rejects(
-        productService.getAllProducts({
-            max_price: 'abc'
-        }),
+        productService.getAllProducts({ max_price: 'abc' }),
         {
             message: 'Maximum price must be a non-negative number',
             status: 400
@@ -421,7 +447,7 @@ test('Reject invalid maximum price', async (t) => {
     assert.equal(findAll.mock.callCount(), 0);
 });
 
-// Test 23: Reject invalid price range
+// Test 25: Reject invalid price range
 test('Reject minimum price greater than maximum price', async (t) => {
     const findAll = t.mock.method(
         productRepository,
@@ -443,7 +469,7 @@ test('Reject minimum price greater than maximum price', async (t) => {
     assert.equal(findAll.mock.callCount(), 0);
 });
 
-// Test 24: Reject non-text search
+// Test 26: Reject non-text search
 test('Reject non-text search query', async (t) => {
     const findAll = t.mock.method(
         productRepository,
@@ -452,9 +478,7 @@ test('Reject non-text search query', async (t) => {
     );
 
     await assert.rejects(
-        productService.getAllProducts({
-            search: 123
-        }),
+        productService.getAllProducts({ search: 123 }),
         { message: 'Search must be text', status: 400 }
     );
 

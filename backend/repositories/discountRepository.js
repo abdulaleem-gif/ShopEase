@@ -1,3 +1,4 @@
+
 const prisma = require('./prismaClient');
 
 const discountInclude = {
@@ -5,30 +6,26 @@ const discountInclude = {
         select: {
             product_id: true,
             product_name: true,
-            price: true
+            price: true,
+            owner_admin_id: true
         }
     }
 };
 
-// Get discounts that are currently active
 function findActive() {
-    const now = new Date();
-
     return prisma.discounts.findMany({
         where: {
             is_active: true,
-            start_date: { lte: now },
-            end_date: { gte: now },
+            start_date: { lte: new Date() },
+            end_date: { gte: new Date() },
             products: {
-                is: { is_active: true }
+                is_active: true
             }
         },
-        include: discountInclude,
-        orderBy: { start_date: 'asc' }
+        include: discountInclude
     });
 }
 
-// Find discount by ID
 function findById(discount_id) {
     return prisma.discounts.findUnique({
         where: { discount_id },
@@ -36,7 +33,6 @@ function findById(discount_id) {
     });
 }
 
-// Create discount
 function createDiscount(data) {
     return prisma.discounts.create({
         data,
@@ -44,7 +40,6 @@ function createDiscount(data) {
     });
 }
 
-// Update discount
 function updateDiscount(discount_id, data) {
     return prisma.discounts.update({
         where: { discount_id },
@@ -53,7 +48,6 @@ function updateDiscount(discount_id, data) {
     });
 }
 
-// Delete discount
 function deleteDiscount(discount_id) {
     return prisma.discounts.delete({
         where: { discount_id }
