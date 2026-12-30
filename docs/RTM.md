@@ -481,3 +481,48 @@ verification and official SRS traceability.
 
 KAN-28 and KAN-38 remain In Progress pending team review
 and completion of outstanding requirements.
+
+## 20. Checkout and Inventory Verification
+
+Date: 2026-12-30.
+Tested baseline: f0ce99f.
+
+| Requirement Area | Jira | Evidence | Status |
+|---|---|---|---|
+| Customer Checkout | KAN-26 | Checkout frontend enabled | Browser verification pending |
+| REST Integration | KAN-28 | Customer order and payment APIs connected | Locally integrated |
+| Inventory Consistency | KAN-21 | Atomic stock deduction | Automated tests passed |
+| Concurrent Checkout | KAN-21 | Overselling prevention | Automated tests passed |
+| Payment Processing | KAN-33 | Simulated payment and rollback | Automated tests passed |
+| Unit Testing | KAN-30 | 136/136 tests | Passed |
+| Integration Testing | KAN-31 | 46/46 tests | Passed |
+| Docker Deployment | KAN-32 | Build and health check | Locally verified |
+| Product Search | KAN-36 | Search API returns expected product | Locally verified |
+| Product Ownership | KAN-37 | Additional authorization evidence required | Pending |
+
+### Updated Gap Status
+
+| Gap | Current Evidence |
+|---|---|
+| GAP-03 | Customer checkout enabled; remaining admin APIs pending |
+| GAP-04 | 182 automated tests passed; coverage gaps remain |
+| GAP-05 | Order lifecycle reconciliation pending |
+| GAP-07 | Local NF01 verification passed |
+| GAP-08 | Local Docker verification passed; team verification pending |
+| GAP-09 | Product ownership verification pending |
+| GAP-10 | Latest regression: 182 passed, zero failed |
+| GAP-11 | Simulated payment and stock rollback tests passed |
+| GAP-12 | Secure administrator creation locally verified |
+
+### Acceptance Limitations
+
+Inventory consistency has been verified for the tested
+checkout and concurrency scenarios.
+
+Complete browser workflows, administrator order management,
+product ownership, official SRS traceability and team
+acceptance remain pending.
+
+KAN-28 and KAN-38 remain In Progress.
+
+Historical verification evidence is retained.
