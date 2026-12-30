@@ -497,3 +497,43 @@ Run automated tests using the separate test database.
     npm run test:integration
 
 Historical results remain valid for their original baselines.
+
+## Final Local Regression - Admin Integration and Ownership
+
+Date: 2026-12-30.
+Tested baseline: 62475f9.
+
+| Test Suite | Passed | Failed |
+|---|---:|---:|
+| Unit and Server | 166 | 0 |
+| Integration | 69 | 0 |
+| Total | 235 | 0 |
+
+- Pass rate: 100%.
+- Skipped: 0.
+- Cancelled: 0.
+- Unit duration: 6178.3429 ms.
+- Integration duration: 10367.8761 ms.
+- Combined duration: approximately 16.55 seconds.
+
+### Additional Integration Evidence
+
+- Eight administrator order integration tests.
+- Four administrator discount listing and access tests.
+- Seven administrator ownership integration tests.
+- Shared cart and order pricing verification.
+- Concurrent checkout and stock rollback verification.
+
+Ownership tests use isolated fixtures in shopease_test.
+Temporary records are removed after execution.
+
+### Remaining Verification
+
+- Complete browser end-to-end workflows.
+- Administrator order status updates.
+- Shipping address persistence.
+- Application-wide code coverage.
+- Team acceptance.
+
+Historical results remain valid for their original baselines.
+

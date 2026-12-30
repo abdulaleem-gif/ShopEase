@@ -592,3 +592,49 @@ complete security verification and team acceptance
 remain pending.
 
 KAN-39 remains In Progress.
+
+## 18. Admin Security and Final Local Regression
+
+Date: 2026-12-30.
+Tested baseline: 62475f9.
+
+| Metric | Result |
+|---|---:|
+| Unit and Server Tests | 166 |
+| Integration Tests | 69 |
+| Total Passed | 235 |
+| Failed | 0 |
+| Skipped | 0 |
+| Cancelled | 0 |
+| Pass Rate | 100% |
+| Combined Duration | 16.55 seconds |
+
+### Authorization Verification
+
+- Product ownership assigned by the authenticated administrator.
+- Client-supplied ownership cannot override the authenticated owner.
+- Administrators can modify their own products.
+- Unauthorized product updates and deletions are rejected.
+- Unauthorized discount creation, updates and deletions are rejected.
+- Customer access to administrator order and discount APIs is rejected.
+- Administrator order responses exclude sensitive user data.
+
+### Reliability Verification
+
+- Shared cart and order pricing.
+- Atomic inventory deduction.
+- Concurrent checkout protection.
+- Payment failure and transaction rollback.
+- Successful local Docker build and health check.
+
+### Limitations
+
+The results establish correctness for the tested scenarios.
+They do not establish complete security, production reliability
+or large-scale performance.
+
+Browser verification, full order lifecycle support,
+updated code coverage and team acceptance remain pending.
+
+KAN-39 remains In Progress.
+

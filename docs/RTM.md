@@ -526,3 +526,44 @@ acceptance remain pending.
 KAN-28 and KAN-38 remain In Progress.
 
 Historical verification evidence is retained.
+
+## 21. Admin Integration and Ownership Verification
+
+Date: 2026-12-30.
+Tested baseline: 62475f9.
+
+| Requirement | Jira | Evidence | Status |
+|---|---|---|---|
+| Admin Dashboard | KAN-27 | Orders API connected | Integrated |
+| REST API Integration | KAN-28 | Admin orders and discounts | Automated verification passed |
+| Unit Testing | KAN-30 | 166/166 tests | Passed |
+| Integration Testing | KAN-31 | 69/69 tests | Passed |
+| Docker Deployment | KAN-32 | Build and health check | Locally verified |
+| Product Ownership | KAN-37 | Seven ownership integration tests | Passed |
+| Pricing Consistency | KAN-21 | Shared cart and order pricing | Passed |
+
+### Updated Gap Status
+
+| Gap | Latest Evidence |
+|---|---|
+| GAP-03 | Admin order reads and discount management connected |
+| GAP-04 | 235 automated tests passed; coverage gaps remain |
+| GAP-05 | Admin order status updates remain pending |
+| GAP-08 | Local Docker verification passed |
+| GAP-09 | Seven ownership integration tests passed |
+| GAP-10 | 235 passed, zero failed |
+| GAP-11 | Payment and inventory rollback verified |
+
+### Remaining Acceptance Criteria
+
+- Complete browser end-to-end verification.
+- Administrator order status updates.
+- Shipping address persistence.
+- Official SRS traceability.
+- Team review and acceptance.
+
+Existing products without an assigned owner remain read-only
+for administrators until ownership is explicitly assigned.
+
+KAN-28 and KAN-38 remain In Progress.
+
